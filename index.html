@@ -78,6 +78,13 @@
   .blocks.tap .rod, .blocks.tap .cube { transform:scale(1.1); }
   .bnum { font-size:clamp(18px,4.5vw,26px); font-weight:bold; background:#fff; border-radius:12px; padding:0 10px; margin-top:4px; text-align:center; }
   .bcol { display:flex; flex-direction:column; align-items:center; background:rgba(255,255,255,.35); border-radius:20px; padding:8px 10px; }
+  #pet { display:flex; align-items:center; gap:10px; background:rgba(255,255,255,.65); border-radius:20px; padding:4px 14px; margin:6px 0 0; min-width:min(86vw,420px); }
+  #petEmoji { font-size:clamp(34px,8vw,52px); line-height:1; display:inline-block; }
+  #petInfo { flex:1; font-size:clamp(12px,3vw,15px); font-weight:bold; }
+  #petInfo .progress { width:100%; height:10px; margin:2px 0 0; }
+  #petShelf { font-size:clamp(20px,5vw,28px); letter-spacing:2px; }
+  .pop { animation:pop .9s ease-in-out; }
+  @keyframes pop { 0%,100%{transform:scale(1);} 30%{transform:scale(1.7) rotate(-10deg);} 60%{transform:scale(1.4) rotate(10deg);} }
   #answers { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; padding:8px 12px 24px; width:100%; max-width:760px; }
   .ans { font-size:clamp(30px,8vw,52px); font-weight:bold; color:#fff; width:clamp(62px,15vw,100px); height:clamp(62px,15vw,100px); border:none; border-radius:22px; cursor:pointer; box-shadow:0 6px 0 rgba(0,0,0,.25); font-family:inherit; }
   .ans.wide { font-size:clamp(24px,6vw,40px); }
@@ -100,6 +107,7 @@
 
 <div id="levels"></div>
 <div class="progress"><div id="bar"></div></div>
+<div id="pet"><span id="petEmoji"></span><div id="petInfo"><div id="petName"></div><div class="progress"><div id="petBar"></div></div></div><div id="petShelf"></div></div>
 <div class="question" id="question"></div>
 <div class="hint" id="hint"></div>
 <div id="field"></div>
@@ -118,13 +126,30 @@
     { name: "Тоол", sub: "1-10",       type: "count", max: 10 },
     { name: "Нэм",  sub: "10 хүртэл",  type: "add",   max: 10 },
     { name: "Хас",  sub: "10 хүртэл",  type: "sub",   max: 10, min: 2 },
+    { name: "Их, бага", sub: "20 хүртэл", type: "cmp", max: 20 },
     { name: "Нэм",  sub: "20 хүртэл",  type: "add",   max: 20 },
     { name: "Хас",  sub: "20 хүртэл",  type: "sub",   max: 20, min: 11 },
+    { name: "Өмнө, дараа", sub: "20 хүртэл", type: "near", max: 20 },
     { name: "Нэм",  sub: "аравтаар",   type: "add",   max: 100, mode: "tens" },
     { name: "Хас",  sub: "аравтаар",   type: "sub",   max: 100, min: 20, mode: "tens" },
+    { name: "Дараалал", sub: "дутууг ол", type: "seq", max: 100 },
+    { name: "Арав, нэгж", sub: "100 хүртэл", type: "place", max: 100 },
     { name: "Нэм",  sub: "100 хүртэл", type: "add",   max: 100, mode: "big" },
-    { name: "Хас",  sub: "100 хүртэл", type: "sub",   max: 100, min: 21, mode: "big" }
+    { name: "Хас",  sub: "100 хүртэл", type: "sub",   max: 100, min: 21, mode: "big" },
+    { name: "Их, бага", sub: "100 хүртэл", type: "cmp", max: 100 },
+    { name: "Холимог", sub: "бүгд", type: "mix", max: 100 }
   ];
+  var MIX_POOL = [2,3,4,5,6,7,8,9,10,11,12,13,14];
+  // хуучин хадгалалтын түвшний дугаарыг шинэ дугаар руу шилжүүлнэ
+  var OLD_MAP = [0,1,2,3,5,6,8,9,12,13];
+  var PETS = [
+    { name: "Дэгдээхэй", st: ["🥚","🐣","🐥","🐔"] },
+    { name: "Эрвээхэй",  st: ["🥚","🐛","🐛","🦋"] },
+    { name: "Загас",     st: ["🥚","🐟","🐠","🐬"] },
+    { name: "Мод",       st: ["🌰","🌱","🌿","🌳"] }
+  ];
+  var PET_STEP = 5; // нэг шатанд хэрэгтэй зөв хариулт
+
 
   var field = document.getElementById("field");
   var answersEl = document.getElementById("answers");
@@ -143,6 +168,12 @@
     if (raw) { var p = JSON.parse(raw); if (p && typeof p.unlocked === "number") save = p; }
   } catch (e) {}
   if (!save.done) save.done = [];
+  if (!save.v) { // 1-р хувилбарын хадгалалтыг шинэ түвшний дараалалд шилжүүлнэ
+    var nd = []; for (var q = 0; q < LEVELS.length; q++) nd.push(0);
+    for (var q2 = 0; q2 < save.done.length && q2 < OLD_MAP.length; q2++) nd[OLD_MAP[q2]] = save.done[q2];
+    save.unlocked = OLD_MAP[Math.min(save.unlocked, OLD_MAP.length - 1)];
+    save.done = nd; save.v = 2;
+  }
   while (save.done.length < LEVELS.length) save.done.push(0);
   function persist() { try { localStorage.setItem("hugjiltei-oi", JSON.stringify(save)); } catch (e) {} }
 
@@ -164,7 +195,7 @@
   }
 
   // --- Монгол хоолой (бэлэн дууны файлууд: audio/*.mp3) ---
-  var CLIPS = ["q_count","plus","minus","how","which","ve","good","right","retry","unlock"];
+  var CLIPS = ["q_count","plus","minus","how","which","ve","good","right","retry","unlock","n0","ba","cmp_big","cmp_small","next","prev","missing","in_tens","in_ones","pet_grow","pet_new"];
   var i0; for (i0 = 1; i0 <= 20; i0++) CLIPS.push("n" + i0);
   for (i0 = 3; i0 <= 10; i0++) CLIPS.push("s" + i0);
   for (i0 = 2; i0 <= 9; i0++) CLIPS.push("t" + i0);
@@ -273,7 +304,7 @@
     return set.sort(function (x, y) { return x - y; });
   }
 
-  function gen(L) {
+  function genBasic(L) {
     var animal = pickAnimal(), g = { visual: [], hint: "", speech: [], steps: [1, 2, 3], lo: 0, hi: L.max };
     var tens = L.mode === "tens", big = L.mode === "big", blocks = tens || big;
     var form = "res";
@@ -328,6 +359,78 @@
     return g;
   }
 
+  function pickDistinct(lo, hi) { var a = rnd(lo, hi), b = rnd(lo, hi), t = 0; while (b === a && t++ < 20) b = rnd(lo, hi); return [a, b]; }
+
+  function gen(L) {
+    var g, k;
+    if (L.type === "mix") { var pi = MIX_POOL[rnd(0, MIX_POOL.length - 1)]; g = gen(LEVELS[pi]); return g; }
+    if (L.type === "cmp") {
+      var p = pickDistinct(L.max > 20 ? 11 : 1, L.max === 20 ? 20 : L.max - 1);
+      if (L.max > 20 && Math.random() < 0.3) { var x = rnd(1, 9), y = rnd(1, 9); if (x !== y) p = [x * 10 + y, y * 10 + x]; }
+      var big = Math.random() < 0.6, hi = Math.max(p[0], p[1]), lo = Math.min(p[0], p[1]);
+      g = { key: "cmp" + lo + "-" + hi + (big ? "b" : "s"), answer: big ? hi : lo, lo: 0, hi: 100, steps: [1], small: false, visual: [] };
+      g.text = p[0] + " ба " + p[1] + ". Аль нь " + (big ? "их" : "бага") + " вэ?";
+      g.speech = numKeys(p[0]).concat(["ba"], numKeys(p[1]), [big ? "cmp_big" : "cmp_small"]);
+      g.hint = "Саваа, куб олон байвал тоо их 🧱"; g.choices = [lo, hi];
+      g.visual.push(blocksGroup(p[0]), el("op", "ба"), blocksGroup(p[1]));
+      return g;
+    }
+    if (L.type === "near") {
+      var next = Math.random() < 0.5, n = next ? rnd(1, L.max - 1) : rnd(2, L.max);
+      var ans = next ? n + 1 : n - 1;
+      g = { key: "nr" + n + (next ? "n" : "p"), answer: ans, lo: 0, hi: L.max, steps: [1, 2, 3], small: false, visual: [] };
+      g.text = next ? n + " → ?" : "? ← " + n;
+      g.speech = numKeys(n).concat([next ? "next" : "prev"]);
+      g.hint = next ? "Тоолохдоо дараа нь хэд вэ? 🤔" : "Нэгээр цөөн тоо юу вэ? 🤔";
+      g.visual = next ? [el("total", n), el("op", "→"), el("slot", "?")] : [el("slot", "?"), el("op", "←"), el("total", n)];
+      return g;
+    }
+    if (L.type === "seq") {
+      var step = [1, 2, 5, 10, 10, 5][rnd(0, 5)], desc = Math.random() < 0.3, len = 5;
+      var span = step * (len - 1), start = rnd(0, Math.floor((100 - span) / step)) * step;
+      if (step === 1 || step === 2) start = rnd(0, 20);
+      var seqn = []; for (var i = 0; i < len; i++) seqn.push(start + i * step);
+      if (desc) seqn.reverse();
+      var miss = rnd(1, len - 2);
+      g = { key: "sq" + seqn[0] + "_" + step + "_" + miss, answer: seqn[miss], lo: 0, hi: 100, steps: step === 1 ? [1, 2, 3] : [step, step * 2, step * 3], small: false, visual: [] };
+      g.speech = []; var parts = [];
+      seqn.forEach(function (v, i2) {
+        if (i2 === miss) { g.visual.push(el("slot", "?")); parts.push("?"); }
+        else { g.visual.push(el("total", v)); parts.push(v); g.speech = g.speech.concat(numKeys(v)); }
+      });
+      g.text = parts.join(", "); g.speech.push("missing");
+      g.hint = (step === 1 ? "Нэг нэгээр " : step + "-аар ") + (desc ? "буурч байна 🤔" : "өсч байна 🤔");
+      return g;
+    }
+    if (L.type === "place") {
+      var nn = Math.random() < 0.15 ? 10 * rnd(1, 9) : rnd(11, 99), asksTens = Math.random() < 0.5;
+      var td = Math.floor(nn / 10), ud = nn % 10, a2 = asksTens ? td : ud, other = asksTens ? ud : td;
+      g = { key: "pl" + nn + (asksTens ? "t" : "u"), answer: a2, lo: 0, hi: 9, steps: [1, 2, 3], small: false, visual: [blocksGroup(nn)] };
+      g.text = nn + ": хэдэн " + (asksTens ? "арав" : "нэгж") + " вэ?";
+      g.speech = numKeys(nn).concat([asksTens ? "in_tens" : "in_ones"]);
+      g.hint = "Саваа = арав, жижиг куб = нэг 🧱";
+      var set = [a2]; if (other !== a2) set.push(other);
+      while (set.length < 4) { var c = rnd(0, 9); if (set.indexOf(c) === -1) set.push(c); }
+      g.choices = set.sort(function (x1, y1) { return x1 - y1; });
+      return g;
+    }
+    return genBasic(L);
+  }
+
+  // --- Миний амьтан ---
+  function stageIdx(sc) { return Math.floor(sc / PET_STEP); }
+  function drawPet(sc, animate) {
+    var idx = stageIdx(sc), pi = Math.floor(idx / 4), st = idx % 4, P = PETS[pi % PETS.length];
+    var e = document.getElementById("petEmoji");
+    e.textContent = P.st[st];
+    e.style.transform = "scale(" + (0.8 + st * 0.15) + ")";
+    document.getElementById("petName").textContent = P.name + " · ⭐" + (sc % PET_STEP) + "/" + PET_STEP;
+    document.getElementById("petBar").style.width = ((sc % PET_STEP) / PET_STEP * 100) + "%";
+    var shelf = ""; for (var i = 0; i < pi; i++) shelf += PETS[i % PETS.length].st[3];
+    document.getElementById("petShelf").textContent = shelf;
+    if (animate) { e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); }
+  }
+
   function newRound() {
     locked = false; counted = 0; msg.textContent = "";
     var L = LEVELS[cur], g, tries = 0;
@@ -339,10 +442,10 @@
     answer = g.answer;
     field.innerHTML = ""; answersEl.innerHTML = "";
     field.className = g.small ? "small" : "";
-    scoreEl.textContent = save.score; drawBar();
+    scoreEl.textContent = save.score; drawBar(); drawPet(save.score);
     questionEl.textContent = g.text; hintEl.textContent = g.hint;
     g.visual.forEach(function (v) { field.appendChild(v); });
-    choicesFor(g.answer, g.lo, g.hi, g.steps).forEach(function (n) {
+    (g.choices || choicesFor(g.answer, g.lo, g.hi, g.steps)).forEach(function (n) {
       var btn = document.createElement("button");
       btn.className = "ans" + (n >= 100 ? " wide" : ""); btn.textContent = n;
       btn.style.background = COLORS[Math.floor(n / (g.steps[0] === 10 ? 10 : 1)) % COLORS.length];
@@ -366,8 +469,10 @@
     var btn = e.currentTarget, n = parseInt(btn.dataset.n, 10);
     if (n === answer) {
       locked = true;
+      var before = save.score;
       save.score++; save.done[cur]++;
-      scoreEl.textContent = save.score; drawBar();
+      var grew = stageIdx(save.score) > stageIdx(before), newPet = grew && stageIdx(save.score) % 4 === 0;
+      scoreEl.textContent = save.score; drawBar(); drawPet(before);
       msg.textContent = "Зөв байна! Маш сайн! 🎉";
       [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { beep(f, 0.3, "triangle"); }, i * 130); });
       setTimeout(function () { speak(["right"]); }, 400);
@@ -382,10 +487,15 @@
         save.unlocked = cur + 1; unlockedNow = true;
       }
       persist();
-      if (unlockedNow) {
-        setTimeout(function () { msg.textContent = "🔓 Шинэ түвшин нээгдлээ! Сайн байна!"; drawLevels(); speak(["unlock"]); }, 2000);
+      if (unlockedNow || grew) {
+        setTimeout(function () {
+          var keys = [];
+          if (unlockedNow) { msg.textContent = "🔓 Шинэ түвшин нээгдлээ! Сайн байна!"; drawLevels(); keys.push("unlock"); }
+          if (grew) { drawPet(save.score, true); if (!unlockedNow) msg.textContent = newPet ? "🥚 Шинэ амьтан гарч ирлээ!" : "🌟 Амьтан чинь өслөө!"; keys.push(newPet ? "pet_new" : "pet_grow"); }
+          speak(keys);
+        }, 2000);
       }
-      setTimeout(newRound, unlockedNow ? 4600 : 3000);
+      setTimeout(newRound, (unlockedNow && grew) ? 6200 : (unlockedNow || grew) ? 4600 : 3000);
     } else {
       msg.textContent = "Дахиад оролдъё! 💪";
       beep(200, 0.3, "sawtooth"); speak(["retry"]);
