@@ -38,11 +38,11 @@
   h1 { font-size:clamp(20px,5vw,32px); margin:0; }
   .stars { font-size:clamp(22px,5vw,32px); font-weight:bold; }
   #soundBtn { background:#fff; border:none; border-radius:16px; font-size:24px; padding:6px 12px; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.2); }
-  #levels { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; padding:4px 12px; width:100%; max-width:760px; }
+  #levels { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; padding:4px 10px; width:100%; max-width:760px; }
   .lvl {
-    border:none; border-radius:18px; padding:8px 12px; cursor:pointer; font-family:inherit;
-    font-size:clamp(14px,3.6vw,18px); font-weight:bold; background:#fff; color:var(--ink);
-    box-shadow:0 4px 0 rgba(0,0,0,.2); min-width:78px;
+    border:none; border-radius:16px; padding:6px 9px; cursor:pointer; font-family:inherit;
+    font-size:clamp(13px,3.2vw,17px); font-weight:bold; background:#fff; color:var(--ink);
+    box-shadow:0 4px 0 rgba(0,0,0,.2); min-width:72px;
   }
   .lvl small { display:block; font-weight:normal; font-size:.8em; }
   .lvl.active { background:#ffd23f; }
@@ -51,12 +51,14 @@
   .progress > div { height:100%; width:0; background:#ff8a3d; transition:width .4s; }
   .question::before { content:"🔊 "; font-size:.6em; }
   .question { font-size:clamp(28px,8vw,52px); font-weight:bold; text-align:center; margin:6px 16px 0; min-height:1.2em; }
-  .hint { font-size:clamp(15px,3.4vw,20px); margin-bottom:2px; text-align:center; }
-  #field { position:relative; width:min(94vw,720px); min-height:min(38vh,300px); display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:6px 10px; padding:6px; }
-  .group { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; padding:6px 10px; border-radius:20px; background:rgba(255,255,255,.35); }
+  .hint { font-size:clamp(15px,3.4vw,20px); margin-bottom:2px; text-align:center; padding:0 10px; }
+  #field { position:relative; width:min(94vw,720px); min-height:min(38vh,300px); display:flex; flex-wrap:wrap; align-content:center; justify-content:center; align-items:center; gap:6px 10px; padding:6px; }
   #field.small .animal { font-size:clamp(28px,6.6vw,46px); }
   #field.small .group { padding:4px 6px; }
+  .group { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; padding:6px 10px; border-radius:20px; background:rgba(255,255,255,.35); }
   .op { font-size:clamp(34px,9vw,60px); font-weight:bold; align-self:center; }
+  .slot { font-size:clamp(34px,9vw,60px); font-weight:bold; width:1.6em; height:1.6em; border-radius:18px; border:4px dashed #ff8a3d; background:rgba(255,255,255,.7); display:flex; align-items:center; justify-content:center; color:#ff8a3d; }
+  .total { font-size:clamp(34px,9vw,60px); font-weight:bold; background:#ffd23f; border-radius:18px; padding:2px 16px; box-shadow:0 4px 0 rgba(0,0,0,.2); }
   .animal { font-size:clamp(40px,10.5vw,76px); cursor:pointer; position:relative; transition:transform .15s; line-height:1; }
   .animal:active { transform:scale(1.2); }
   .animal.gone { opacity:.25; filter:grayscale(1); cursor:default; }
@@ -65,8 +67,20 @@
   .animal.counted { transform:scale(1.08); }
   .dance { animation:dance .6s ease-in-out 3; }
   @keyframes dance { 0%,100%{transform:translateY(0) rotate(0);} 25%{transform:translateY(-28px) rotate(-12deg);} 75%{transform:translateY(-28px) rotate(12deg);} }
+  /* аравтын саваа, нэгжийн куб */
+  .blocks { display:flex; align-items:flex-end; gap:8px; cursor:pointer; }
+  .rods { display:flex; gap:5px; align-items:flex-end; flex-wrap:wrap; justify-content:center; max-width:300px; }
+  .rod { width:clamp(12px,3.4vw,20px); height:clamp(60px,16vw,96px); border-radius:5px; background:#118ab2;
+         background-image:repeating-linear-gradient(to bottom, transparent 0 calc(10% - 2px), rgba(255,255,255,.75) calc(10% - 2px) 10%); box-shadow:0 3px 0 rgba(0,0,0,.2); transition:transform .15s; }
+  .rod.gone { opacity:.22; filter:grayscale(1); }
+  .cubes { display:grid; grid-template-columns:repeat(5, clamp(12px,3.4vw,20px)); gap:4px; }
+  .cube { width:clamp(12px,3.4vw,20px); height:clamp(12px,3.4vw,20px); border-radius:4px; background:#f78c1f; box-shadow:0 2px 0 rgba(0,0,0,.2); transition:transform .15s; }
+  .blocks.tap .rod, .blocks.tap .cube { transform:scale(1.1); }
+  .bnum { font-size:clamp(18px,4.5vw,26px); font-weight:bold; background:#fff; border-radius:12px; padding:0 10px; margin-top:4px; text-align:center; }
+  .bcol { display:flex; flex-direction:column; align-items:center; background:rgba(255,255,255,.35); border-radius:20px; padding:8px 10px; }
   #answers { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; padding:8px 12px 24px; width:100%; max-width:760px; }
   .ans { font-size:clamp(30px,8vw,52px); font-weight:bold; color:#fff; width:clamp(62px,15vw,100px); height:clamp(62px,15vw,100px); border:none; border-radius:22px; cursor:pointer; box-shadow:0 6px 0 rgba(0,0,0,.25); font-family:inherit; }
+  .ans.wide { font-size:clamp(24px,6vw,40px); }
   .ans:active { transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,.25); }
   .ans.wiggle { animation:wiggle .4s; }
   @keyframes wiggle { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-10px);} 75%{transform:translateX(10px);} }
@@ -100,12 +114,16 @@
 
   // Түвшингүүд: type = count | add | sub
   var LEVELS = [
-    { name: "Тоол",       sub: "1-5",      type: "count", max: 5 },
-    { name: "Тоол",       sub: "1-10",     type: "count", max: 10 },
-    { name: "Нэм",        sub: "10 хүртэл", type: "add",   max: 10 },
-    { name: "Хас",        sub: "10 хүртэл", type: "sub",   max: 10, min: 2 },
-    { name: "Нэм",        sub: "20 хүртэл", type: "add",   max: 20 },
-    { name: "Хас",        sub: "20 хүртэл", type: "sub",   max: 20, min: 11 }
+    { name: "Тоол", sub: "1-5",        type: "count", max: 5 },
+    { name: "Тоол", sub: "1-10",       type: "count", max: 10 },
+    { name: "Нэм",  sub: "10 хүртэл",  type: "add",   max: 10 },
+    { name: "Хас",  sub: "10 хүртэл",  type: "sub",   max: 10, min: 2 },
+    { name: "Нэм",  sub: "20 хүртэл",  type: "add",   max: 20 },
+    { name: "Хас",  sub: "20 хүртэл",  type: "sub",   max: 20, min: 11 },
+    { name: "Нэм",  sub: "аравтаар",   type: "add",   max: 100, mode: "tens" },
+    { name: "Хас",  sub: "аравтаар",   type: "sub",   max: 100, min: 20, mode: "tens" },
+    { name: "Нэм",  sub: "100 хүртэл", type: "add",   max: 100, mode: "big" },
+    { name: "Хас",  sub: "100 хүртэл", type: "sub",   max: 100, min: 21, mode: "big" }
   ];
 
   var field = document.getElementById("field");
@@ -118,7 +136,7 @@
   var hintEl = document.getElementById("hint");
   var bar = document.getElementById("bar");
 
-  // --- Хадгалалт (алдаа гарвал мартахгүй байхыг оролдоно) ---
+  // --- Хадгалалт ---
   var save = { unlocked: 0, score: 0, done: [] };
   try {
     var raw = localStorage.getItem("hugjiltei-oi");
@@ -128,7 +146,8 @@
   while (save.done.length < LEVELS.length) save.done.push(0);
   function persist() { try { localStorage.setItem("hugjiltei-oi", JSON.stringify(save)); } catch (e) {} }
 
-  var cur = 0, answer = 0, counted = 0, tapTotal = 0, locked = false, soundOn = true, lastAnswer = -1;
+  var cur = 0, answer = 0, counted = 0, locked = false, soundOn = true;
+  var history = {}; // түвшин бүрийн сүүлд асуусан асуултууд (давтахгүйн тулд)
 
   // --- Дуу ---
   var audioCtx = null;
@@ -143,8 +162,12 @@
       o.stop(audioCtx.currentTime + dur);
     } catch (e) {}
   }
+
   // --- Монгол хоолой (бэлэн дууны файлууд: audio/*.mp3) ---
-  var CLIPS = ["n1","n2","n3","n4","n5","n6","n7","n8","n9","n10","n11","n12","n13","n14","n15","n16","n17","n18","n19","n20","q_count","plus","minus","how","good","right","retry","unlock"];
+  var CLIPS = ["q_count","plus","minus","how","which","ve","good","right","retry","unlock"];
+  var i0; for (i0 = 1; i0 <= 20; i0++) CLIPS.push("n" + i0);
+  for (i0 = 3; i0 <= 10; i0++) CLIPS.push("s" + i0);
+  for (i0 = 2; i0 <= 9; i0++) CLIPS.push("t" + i0);
   var clipCache = {}, seq = 0;
   function clip(k) {
     if (!clipCache[k]) { var a = new Audio("audio/" + k + ".mp3"); a.preload = "auto"; clipCache[k] = a; }
@@ -163,8 +186,16 @@
     }
     next();
   }
+  // 1-100 хүртэлх тоог дууны файлуудын жагсаалт болгоно
+  function numKeys(n) {
+    if (n <= 20) return ["n" + n];
+    if (n === 100) return ["s10"];
+    var t = Math.floor(n / 10), u = n % 10;
+    return u === 0 ? ["s" + t] : ["t" + t, "n" + u];
+  }
   var lastSpeech = [];
   function speakQ(keys) { lastSpeech = keys; speak(keys); }
+
   questionEl.style.cursor = "pointer"; questionEl.title = "Дахин сонсох";
   questionEl.onclick = function () { speak(lastSpeech); };
   soundBtn.onclick = function () { soundOn = !soundOn; soundBtn.textContent = soundOn ? "🔊" : "🔇"; };
@@ -183,87 +214,151 @@
       b.innerHTML = (isLocked ? "🔒 " : (i < save.unlocked ? "✅ " : "")) + L.name + "<small>" + L.sub + "</small>";
       b.onclick = function () {
         if (isLocked) { msg.textContent = "Өмнөх түвшнийг эхлээд давъя! 💪"; beep(200, 0.2, "sawtooth"); return; }
-        cur = i; lastAnswer = -1; drawLevels(); newRound();
+        cur = i; drawLevels(); newRound();
       };
       levelsEl.appendChild(b);
     });
   }
+  function drawBar() { bar.style.width = (Math.min(save.done[cur], NEED) / NEED * 100) + "%"; }
 
-  function drawBar() {
-    var d = Math.min(save.done[cur], NEED);
-    bar.style.width = (d / NEED * 100) + "%";
-  }
-
-  function makeAnimals(n, animal, parent, gone) {
+  // --- Дүрслэл ---
+  function animalsGroup(n, animal, gone, mixed) {
+    var g = document.createElement("div"); g.className = "group";
     for (var i = 0; i < n; i++) {
       var el = document.createElement("div");
       el.className = "animal" + (i >= n - gone ? " gone" : "");
-      el.innerHTML = animal + '<span class="num"></span>';
+      el.innerHTML = (mixed ? pickAnimal() : animal) + '<span class="num"></span>';
       el.onclick = onAnimalTap;
-      parent.appendChild(el);
+      g.appendChild(el);
     }
+    return g;
   }
-
-  function newRound() {
-    locked = false; counted = 0; msg.textContent = "";
-    var L = LEVELS[cur], animal = pickAnimal(), choices = [];
-    field.innerHTML = ""; answersEl.innerHTML = "";
-    scoreEl.textContent = save.score; drawBar();
-    field.className = L.max > 10 ? "small" : "";
-
-    if (L.type === "count") {
-      do { answer = rnd(1, L.max); } while (answer === lastAnswer);
-      questionEl.textContent = "Хэдэн амьтан байна?"; speakQ(["q_count"]);
-      hintEl.textContent = "Амьтан бүр дээр дарж тоол 👆";
-      var g = document.createElement("div"); g.className = "group";
-      makeAnimals(answer, animal, g, 0); field.appendChild(g);
-      for (var n = 1; n <= L.max; n++) choices.push(n);
-    } else if (L.type === "add") {
-      var a, b;
-      do { a = rnd(1, L.max - 1); b = rnd(1, L.max - a); answer = a + b; } while (answer === lastAnswer);
-      questionEl.textContent = a + " + " + b + " = ?"; speakQ(["n" + a, "plus", "n" + b, "how"]);
-      hintEl.textContent = "Бүх амьтныг тоолж үз 👆";
-      var g1 = document.createElement("div"); g1.className = "group"; makeAnimals(a, animal, g1, 0);
-      var op = document.createElement("div"); op.className = "op"; op.textContent = "+";
-      var g2 = document.createElement("div"); g2.className = "group"; makeAnimals(b, animal, g2, 0);
-      field.appendChild(g1); field.appendChild(op); field.appendChild(g2);
-      choices = distractors(answer, 0, L.max);
-    } else {
-      var total, take;
-      do { total = rnd(L.min, L.max); take = rnd(1, total - 1); answer = total - take; } while (answer === lastAnswer);
-      questionEl.textContent = total + " − " + take + " = ?"; speakQ(["n" + total, "minus", "n" + take, "how"]);
-      hintEl.textContent = "Бүдэг амьтад явчихлаа. Үлдсэнийг тоол 👆";
-      var g3 = document.createElement("div"); g3.className = "group";
-      makeAnimals(total, animal, g3, take); field.appendChild(g3);
-      choices = distractors(answer, 0, L.max);
+  // аравтын саваа + нэгжийн куб (дарахад тоолж хэлнэ)
+  function blocksGroup(n, goneTens) {
+    var col = document.createElement("div"); col.className = "bcol";
+    var wrap = document.createElement("div"); wrap.className = "blocks";
+    var rods = document.createElement("div"); rods.className = "rods";
+    var cubes = document.createElement("div"); cubes.className = "cubes";
+    var t = Math.floor(n / 10), u = n % 10, cum = 0;
+    function tap(add) {
+      if (locked) return;
+      cum += add; wrap.classList.add("tap");
+      setTimeout(function () { wrap.classList.remove("tap"); }, 150);
+      beep(300 + Math.min(cum, 100) * 4, 0.2);
+      speak(numKeys(cum));
     }
-    lastAnswer = answer;
-
-    choices.forEach(function (n) {
-      var btn = document.createElement("button");
-      btn.className = "ans"; btn.textContent = n; btn.style.background = COLORS[n % COLORS.length];
-      btn.dataset.n = n; btn.onclick = onAnswer; answersEl.appendChild(btn);
-    });
+    for (var i = 0; i < t; i++) {
+      var r = document.createElement("div"); r.className = "rod" + (i >= t - (goneTens || 0) ? " gone" : "");
+      r.onclick = function () { if (!this.classList.contains("gone")) tap(10); };
+      rods.appendChild(r);
+    }
+    for (var j = 0; j < u; j++) { var c = document.createElement("div"); c.className = "cube"; c.onclick = function () { tap(1); }; cubes.appendChild(c); }
+    wrap.appendChild(rods); if (u) wrap.appendChild(cubes);
+    col.appendChild(wrap);
+    var lab = document.createElement("div"); lab.className = "bnum"; lab.textContent = n; col.appendChild(lab);
+    return col;
   }
+  function el(cls, text) { var d = document.createElement("div"); d.className = cls; d.textContent = text; return d; }
 
-  // зөв хариулт + 3 андуулагч, эрэмбэлсэн
-  function distractors(ans, lo, hi) {
-    var set = [ans], tries = 0;
-    while (set.length < 4 && tries++ < 60) {
-      var c = ans + rnd(-3, 3);
-      if (c >= lo && c <= hi && set.indexOf(c) === -1) set.push(c);
+  // --- Асуулт үүсгэх ---
+  function choicesFor(ans, lo, hi, steps) {
+    var set = [ans], cand = [];
+    steps.forEach(function (s) { cand.push(ans + s, ans - s); });
+    shuffle(cand).forEach(function (c) { if (set.length < 4 && c >= lo && c <= hi && set.indexOf(c) === -1) set.push(c); });
+    var tries = 0;
+    while (set.length < 4 && tries++ < 80) {
+      var c = rnd(lo, hi);
+      if (set.indexOf(c) === -1 && (steps[0] !== 10 || c % 10 === 0)) set.push(c);
     }
     return set.sort(function (x, y) { return x - y; });
   }
 
+  function gen(L) {
+    var animal = pickAnimal(), g = { visual: [], hint: "", speech: [], steps: [1, 2, 3], lo: 0, hi: L.max };
+    var tens = L.mode === "tens", big = L.mode === "big", blocks = tens || big;
+    var form = "res";
+    if (L.type !== "count" && L.max >= 10 && Math.random() < 0.3) form = "miss";
+    g.small = L.max > 10 && !blocks;
+
+    if (L.type === "count") {
+      var n = rnd(1, L.max), mixed = Math.random() < 0.5;
+      g.key = "c" + n; g.answer = n; g.text = "Хэдэн амьтан байна?"; g.speech = ["q_count"];
+      g.hint = "Амьтан бүр дээр дарж тоол 👆"; g.lo = 1; g.steps = [1];
+      g.visual.push(animalsGroup(n, animal, 0, mixed));
+      return g;
+    }
+
+    var a, b, c;
+    if (L.type === "add") {
+      if (tens) { a = 10 * rnd(1, 8); b = 10 * rnd(1, (100 - a) / 10); }
+      else if (big) { a = rnd(11, 89); b = rnd(1, Math.min(40, 100 - a)); }
+      else { a = rnd(1, L.max - 1); b = rnd(1, L.max - a); }
+      c = a + b;
+      g.key = "a" + a + "+" + b + form;
+      if (form === "res") {
+        g.answer = c; g.text = a + " + " + b + " = ?"; g.speech = numKeys(a).concat(["plus"], numKeys(b), ["how"]);
+        g.hint = blocks ? "Саваа = арав, жижиг куб = нэг 🧱" : "Бүх амьтныг тоолж үз 👆";
+        if (blocks) { g.visual.push(blocksGroup(a), el("op", "+"), blocksGroup(b)); }
+        else { g.visual.push(animalsGroup(a, animal, 0), el("op", "+"), animalsGroup(b, animal, 0)); }
+      } else {
+        g.answer = b; g.text = a + " + ? = " + c; g.speech = numKeys(a).concat(["plus", "which"], numKeys(c), ["ve"]);
+        g.hint = "Хоосон нүдэнд ямар тоо орох вэ? 🤔";
+        g.visual.push(blocks ? blocksGroup(a) : animalsGroup(a, animal, 0), el("op", "+"), el("slot", "?"), el("op", "="), el("total", c));
+      }
+    } else {
+      var total, take, rest;
+      if (tens) { total = 10 * rnd(L.min / 10, 10); take = 10 * rnd(1, total / 10 - 1); }
+      else if (big) { total = rnd(L.min, 100); take = rnd(1, Math.min(40, total - 1)); }
+      else { total = rnd(L.min, L.max); take = rnd(1, total - 1); }
+      rest = total - take;
+      g.key = "s" + total + "-" + take + form;
+      if (form === "res") {
+        g.answer = rest; g.text = total + " − " + take + " = ?"; g.speech = numKeys(total).concat(["minus"], numKeys(take), ["how"]);
+        if (tens) { g.visual.push(blocksGroup(total, take / 10)); g.hint = "Бүдэг савааг хасъя. Үлдсэнийг тоол 🧱"; }
+        else if (big) { g.visual.push(blocksGroup(total), el("op", "−"), el("total", take)); g.hint = "Саваа = арав, жижиг куб = нэг 🧱"; }
+        else { g.visual.push(animalsGroup(total, animal, take)); g.hint = "Бүдэг амьтад явчихлаа. Үлдсэнийг тоол 👆"; }
+      } else {
+        g.answer = take; g.text = total + " − ? = " + rest; g.speech = numKeys(total).concat(["minus", "which"], numKeys(rest), ["ve"]);
+        g.hint = "Хоосон нүдэнд ямар тоо орох вэ? 🤔";
+        g.visual.push(blocks ? blocksGroup(total) : animalsGroup(total, animal, 0), el("op", "−"), el("slot", "?"), el("op", "="), el("total", rest));
+      }
+    }
+    if (tens) { g.steps = [10, 20, 30]; }
+    else if (big) { g.steps = [1, 2, 10, 5, 3]; }
+    return g;
+  }
+
+  function newRound() {
+    locked = false; counted = 0; msg.textContent = "";
+    var L = LEVELS[cur], g, tries = 0;
+    var keep = L.type === "count" ? (L.max <= 5 ? 2 : 5) : 14;
+    var h = history[cur] = history[cur] || [];
+    do { g = gen(L); } while (h.indexOf(g.key) !== -1 && ++tries < 60);
+    h.push(g.key); while (h.length > keep) h.shift();
+
+    answer = g.answer;
+    field.innerHTML = ""; answersEl.innerHTML = "";
+    field.className = g.small ? "small" : "";
+    scoreEl.textContent = save.score; drawBar();
+    questionEl.textContent = g.text; hintEl.textContent = g.hint;
+    g.visual.forEach(function (v) { field.appendChild(v); });
+    choicesFor(g.answer, g.lo, g.hi, g.steps).forEach(function (n) {
+      var btn = document.createElement("button");
+      btn.className = "ans" + (n >= 100 ? " wide" : ""); btn.textContent = n;
+      btn.style.background = COLORS[Math.floor(n / (g.steps[0] === 10 ? 10 : 1)) % COLORS.length];
+      btn.dataset.n = n; btn.onclick = onAnswer; answersEl.appendChild(btn);
+    });
+    speakQ(g.speech);
+  }
+
   function onAnimalTap(e) {
-    var el = e.currentTarget;
-    if (el.classList.contains("counted") || el.classList.contains("gone") || locked) return;
+    var elx = e.currentTarget;
+    if (elx.classList.contains("counted") || elx.classList.contains("gone") || locked) return;
     counted++;
-    el.classList.add("counted");
-    el.querySelector(".num").textContent = counted;
+    elx.classList.add("counted");
+    elx.querySelector(".num").textContent = counted;
     beep(300 + counted * 50, 0.25);
-    speak(["n" + counted]);
+    speak(numKeys(counted));
   }
 
   function onAnswer(e) {
@@ -276,10 +371,10 @@
       msg.textContent = "Зөв байна! Маш сайн! 🎉";
       [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { beep(f, 0.3, "triangle"); }, i * 130); });
       setTimeout(function () { speak(["right"]); }, 400);
-      var all = field.querySelectorAll(".animal:not(.gone)");
+      var all = field.querySelectorAll(".animal:not(.gone), .rod:not(.gone)");
       for (var i = 0; i < all.length; i++) {
-        all[i].classList.add("dance"); all[i].classList.add("counted");
-        all[i].querySelector(".num").textContent = i + 1;
+        all[i].classList.add("dance");
+        if (all[i].classList.contains("animal")) { all[i].classList.add("counted"); all[i].querySelector(".num").textContent = i + 1; }
       }
       confetti();
       var unlockedNow = false;
