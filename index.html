@@ -29,6 +29,7 @@
   .lvl.locked { opacity:.55; cursor:not-allowed; }
   .progress { width:min(86vw,420px); height:14px; background:rgba(255,255,255,.7); border-radius:10px; overflow:hidden; margin:6px 0 0; }
   .progress > div { height:100%; width:0; background:#ff8a3d; transition:width .4s; }
+  .question::before { content:"🔊 "; font-size:.6em; }
   .question { font-size:clamp(28px,8vw,52px); font-weight:bold; text-align:center; margin:6px 16px 0; min-height:1.2em; }
   .hint { font-size:clamp(15px,3.4vw,20px); margin-bottom:2px; text-align:center; }
   #field { position:relative; width:min(94vw,720px); min-height:min(38vh,300px); display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:6px 10px; padding:6px; }
@@ -73,7 +74,6 @@
 (function () {
   var ANIMALS = ["🐰","🐻","🐥","🐱","🐶","🐸","🐼","🦊"];
   var COLORS = ["#ef476f","#f78c1f","#06a77d","#118ab2","#8a5cf6","#e63946","#2a9d8f","#e76f51","#3d5a80","#7b2cbf","#f4a261"];
-  var WORDS = ["нойл","нэг","хоёр","гурав","дөрөв","тав","зургаа","долоо","найм","ес","арав"];
   var NEED = 5; // нэг түвшинг давахад хэрэгтэй зөв хариулт
 
   // Түвшингүүд: type = count | add | sub
@@ -118,15 +118,30 @@
       o.stop(audioCtx.currentTime + dur);
     } catch (e) {}
   }
-  function say(text) {
-    if (!soundOn || !window.speechSynthesis) return;
-    try {
-      window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = "mn-MN"; u.rate = 0.85; u.pitch = 1.3;
-      window.speechSynthesis.speak(u);
-    } catch (e) {}
+  // --- Монгол хоолой (бэлэн дууны файлууд: audio/*.mp3) ---
+  var CLIPS = ["n1","n2","n3","n4","n5","n6","n7","n8","n9","n10","q_count","plus","minus","how","good","right","retry","unlock"];
+  var clipCache = {}, seq = 0;
+  function clip(k) {
+    if (!clipCache[k]) { var a = new Audio("audio/" + k + ".mp3"); a.preload = "auto"; clipCache[k] = a; }
+    return clipCache[k];
   }
+  CLIPS.forEach(clip);
+  function speak(keys) {
+    if (!soundOn) return;
+    var id = ++seq, i = 0;
+    Object.keys(clipCache).forEach(function (k) { try { clipCache[k].pause(); clipCache[k].currentTime = 0; } catch (e) {} });
+    function next() {
+      if (id !== seq || i >= keys.length) return;
+      var a = clip(keys[i++]);
+      a.onended = function () { a.onended = null; setTimeout(next, 60); };
+      try { a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }
+    next();
+  }
+  var lastSpeech = [];
+  function speakQ(keys) { lastSpeech = keys; speak(keys); }
+  questionEl.style.cursor = "pointer"; questionEl.title = "Дахин сонсох";
+  questionEl.onclick = function () { speak(lastSpeech); };
   soundBtn.onclick = function () { soundOn = !soundOn; soundBtn.textContent = soundOn ? "🔊" : "🔇"; };
 
   function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
@@ -172,7 +187,7 @@
 
     if (L.type === "count") {
       do { answer = rnd(1, L.max); } while (answer === lastAnswer);
-      questionEl.textContent = "Хэдэн амьтан байна?";
+      questionEl.textContent = "Хэдэн амьтан байна?"; speakQ(["q_count"]);
       hintEl.textContent = "Амьтан бүр дээр дарж тоол 👆";
       var g = document.createElement("div"); g.className = "group";
       makeAnimals(answer, animal, g, 0); field.appendChild(g);
@@ -180,7 +195,7 @@
     } else if (L.type === "add") {
       var a, b;
       do { a = rnd(1, 9); b = rnd(1, 10 - a); answer = a + b; } while (answer === lastAnswer);
-      questionEl.textContent = a + " + " + b + " = ?";
+      questionEl.textContent = a + " + " + b + " = ?"; speakQ(["n" + a, "plus", "n" + b, "how"]);
       hintEl.textContent = "Бүх амьтныг тоолж үз 👆";
       var g1 = document.createElement("div"); g1.className = "group"; makeAnimals(a, animal, g1, 0);
       var op = document.createElement("div"); op.className = "op"; op.textContent = "+";
@@ -190,7 +205,7 @@
     } else {
       var total, take;
       do { total = rnd(2, 10); take = rnd(1, total - 1); answer = total - take; } while (answer === lastAnswer);
-      questionEl.textContent = total + " − " + take + " = ?";
+      questionEl.textContent = total + " − " + take + " = ?"; speakQ(["n" + total, "minus", "n" + take, "how"]);
       hintEl.textContent = "Бүдэг амьтад явчихлаа. Үлдсэнийг тоол 👆";
       var g3 = document.createElement("div"); g3.className = "group";
       makeAnimals(total, animal, g3, take); field.appendChild(g3);
@@ -203,7 +218,6 @@
       btn.className = "ans"; btn.textContent = n; btn.style.background = COLORS[n % COLORS.length];
       btn.dataset.n = n; btn.onclick = onAnswer; answersEl.appendChild(btn);
     });
-    if (L.type !== "count") say(questionEl.textContent.replace("+", "нэмэх").replace("−", "хасах").replace("= ?", "хэд вэ"));
   }
 
   // зөв хариулт + 3 андуулагч, эрэмбэлсэн
@@ -223,7 +237,7 @@
     el.classList.add("counted");
     el.querySelector(".num").textContent = counted;
     beep(300 + counted * 50, 0.25);
-    say(WORDS[counted] || String(counted));
+    speak(["n" + counted]);
   }
 
   function onAnswer(e) {
@@ -235,7 +249,7 @@
       scoreEl.textContent = save.score; drawBar();
       msg.textContent = "Бэлээ! Зөв байна! 🎉";
       [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { beep(f, 0.3, "triangle"); }, i * 130); });
-      setTimeout(function () { say("Баяр хүргэе"); }, 500);
+      setTimeout(function () { speak(["right", "good"]); }, 400);
       var all = field.querySelectorAll(".animal:not(.gone)");
       for (var i = 0; i < all.length; i++) {
         all[i].classList.add("dance"); all[i].classList.add("counted");
@@ -248,12 +262,12 @@
       }
       persist();
       if (unlockedNow) {
-        setTimeout(function () { msg.textContent = "🔓 Шинэ түвшин нээгдлээ! Сайн байна!"; drawLevels(); say("Шинэ түвшин нээгдлээ"); }, 1200);
+        setTimeout(function () { msg.textContent = "🔓 Шинэ түвшин нээгдлээ! Сайн байна!"; drawLevels(); speak(["unlock"]); }, 2600);
       }
-      setTimeout(newRound, unlockedNow ? 3600 : 2800);
+      setTimeout(newRound, unlockedNow ? 5200 : 4300);
     } else {
       msg.textContent = "Дахиад оролдъё! 💪";
-      beep(200, 0.3, "sawtooth");
+      beep(200, 0.3, "sawtooth"); speak(["retry"]);
       btn.classList.remove("wiggle"); void btn.offsetWidth; btn.classList.add("wiggle");
     }
   }
