@@ -34,6 +34,8 @@
   .hint { font-size:clamp(15px,3.4vw,20px); margin-bottom:2px; text-align:center; }
   #field { position:relative; width:min(94vw,720px); min-height:min(38vh,300px); display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:6px 10px; padding:6px; }
   .group { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; padding:6px 10px; border-radius:20px; background:rgba(255,255,255,.35); }
+  #field.small .animal { font-size:clamp(28px,6.6vw,46px); }
+  #field.small .group { padding:4px 6px; }
   .op { font-size:clamp(34px,9vw,60px); font-weight:bold; align-self:center; }
   .animal { font-size:clamp(40px,10.5vw,76px); cursor:pointer; position:relative; transition:transform .15s; line-height:1; }
   .animal:active { transform:scale(1.2); }
@@ -81,7 +83,9 @@
     { name: "Тоол",       sub: "1-5",      type: "count", max: 5 },
     { name: "Тоол",       sub: "1-10",     type: "count", max: 10 },
     { name: "Нэм",        sub: "10 хүртэл", type: "add",   max: 10 },
-    { name: "Хас",        sub: "10 хүртэл", type: "sub",   max: 10 }
+    { name: "Хас",        sub: "10 хүртэл", type: "sub",   max: 10, min: 2 },
+    { name: "Нэм",        sub: "20 хүртэл", type: "add",   max: 20 },
+    { name: "Хас",        sub: "20 хүртэл", type: "sub",   max: 20, min: 11 }
   ];
 
   var field = document.getElementById("field");
@@ -95,12 +99,13 @@
   var bar = document.getElementById("bar");
 
   // --- Хадгалалт (алдаа гарвал мартахгүй байхыг оролдоно) ---
-  var save = { unlocked: 0, score: 0, done: [0, 0, 0, 0] };
+  var save = { unlocked: 0, score: 0, done: [] };
   try {
     var raw = localStorage.getItem("hugjiltei-oi");
     if (raw) { var p = JSON.parse(raw); if (p && typeof p.unlocked === "number") save = p; }
   } catch (e) {}
-  if (!save.done || save.done.length !== LEVELS.length) save.done = LEVELS.map(function () { return 0; });
+  if (!save.done) save.done = [];
+  while (save.done.length < LEVELS.length) save.done.push(0);
   function persist() { try { localStorage.setItem("hugjiltei-oi", JSON.stringify(save)); } catch (e) {} }
 
   var cur = 0, answer = 0, counted = 0, tapTotal = 0, locked = false, soundOn = true, lastAnswer = -1;
@@ -119,7 +124,7 @@
     } catch (e) {}
   }
   // --- Монгол хоолой (бэлэн дууны файлууд: audio/*.mp3) ---
-  var CLIPS = ["n1","n2","n3","n4","n5","n6","n7","n8","n9","n10","q_count","plus","minus","how","good","right","retry","unlock"];
+  var CLIPS = ["n1","n2","n3","n4","n5","n6","n7","n8","n9","n10","n11","n12","n13","n14","n15","n16","n17","n18","n19","n20","q_count","plus","minus","how","good","right","retry","unlock"];
   var clipCache = {}, seq = 0;
   function clip(k) {
     if (!clipCache[k]) { var a = new Audio("audio/" + k + ".mp3"); a.preload = "auto"; clipCache[k] = a; }
@@ -184,6 +189,7 @@
     var L = LEVELS[cur], animal = pickAnimal(), choices = [];
     field.innerHTML = ""; answersEl.innerHTML = "";
     scoreEl.textContent = save.score; drawBar();
+    field.className = L.max > 10 ? "small" : "";
 
     if (L.type === "count") {
       do { answer = rnd(1, L.max); } while (answer === lastAnswer);
@@ -194,22 +200,22 @@
       for (var n = 1; n <= L.max; n++) choices.push(n);
     } else if (L.type === "add") {
       var a, b;
-      do { a = rnd(1, 9); b = rnd(1, 10 - a); answer = a + b; } while (answer === lastAnswer);
+      do { a = rnd(1, L.max - 1); b = rnd(1, L.max - a); answer = a + b; } while (answer === lastAnswer);
       questionEl.textContent = a + " + " + b + " = ?"; speakQ(["n" + a, "plus", "n" + b, "how"]);
       hintEl.textContent = "Бүх амьтныг тоолж үз 👆";
       var g1 = document.createElement("div"); g1.className = "group"; makeAnimals(a, animal, g1, 0);
       var op = document.createElement("div"); op.className = "op"; op.textContent = "+";
       var g2 = document.createElement("div"); g2.className = "group"; makeAnimals(b, animal, g2, 0);
       field.appendChild(g1); field.appendChild(op); field.appendChild(g2);
-      choices = distractors(answer, 0, 10);
+      choices = distractors(answer, 0, L.max);
     } else {
       var total, take;
-      do { total = rnd(2, 10); take = rnd(1, total - 1); answer = total - take; } while (answer === lastAnswer);
+      do { total = rnd(L.min, L.max); take = rnd(1, total - 1); answer = total - take; } while (answer === lastAnswer);
       questionEl.textContent = total + " − " + take + " = ?"; speakQ(["n" + total, "minus", "n" + take, "how"]);
       hintEl.textContent = "Бүдэг амьтад явчихлаа. Үлдсэнийг тоол 👆";
       var g3 = document.createElement("div"); g3.className = "group";
       makeAnimals(total, animal, g3, take); field.appendChild(g3);
-      choices = distractors(answer, 0, 10);
+      choices = distractors(answer, 0, L.max);
     }
     lastAnswer = answer;
 
