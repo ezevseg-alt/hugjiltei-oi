@@ -1,6 +1,6 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const port = process.env.PORT || 3000;
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg' };
+const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 const hidden = ['server.js', 'package.json'];
 http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
@@ -11,7 +11,7 @@ http.createServer((req, res) => {
     if (e || !st.isFile()) { res.writeHead(404); return res.end('Not found'); }
     const type = types[path.extname(f)] || 'application/octet-stream';
     const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes' };
-    if (path.extname(f) === '.mp3') headers['Cache-Control'] = 'public, max-age=86400';
+    if (['.mp3', '.png'].includes(path.extname(f))) headers['Cache-Control'] = 'public, max-age=86400';
     // iPhone (Safari) дууг Range хүсэлтээр авдаг тул дэмжинэ
     const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
     if (m) {
