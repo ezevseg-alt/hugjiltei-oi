@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Хөгжилтэй ой</title>
+<style>
+  :root {
+    --sky: #cdeefd;
+    --grass: #8fd16a;
+    --ink: #3b2f63;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Trebuchet MS", "Comic Sans MS", system-ui, sans-serif;
+    background: linear-gradient(var(--sky) 0 62%, var(--grass) 62% 100%);
+    color: var(--ink);
+    display: flex; flex-direction: column; align-items: center;
+    overflow-x: hidden;
+    user-select: none;
+  }
+  header {
+    width: 100%; max-width: 760px; padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  h1 { font-size: clamp(22px, 5vw, 34px); margin: 0; }
+  .stars { font-size: clamp(22px, 5vw, 32px); font-weight: bold; }
+  .question {
+    font-size: clamp(20px, 4.5vw, 30px); font-weight: bold;
+    text-align: center; margin: 6px 16px;
+  }
+  .hint { font-size: clamp(16px, 3.5vw, 22px); margin-bottom: 4px; text-align: center; }
+  #field {
+    position: relative; width: min(92vw, 720px); height: min(46vh, 340px);
+    display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
+    gap: 10px; padding: 8px;
+  }
+  .animal {
+    font-size: clamp(56px, 14vw, 100px);
+    cursor: pointer; position: relative;
+    transition: transform .15s;
+    line-height: 1;
+  }
+  .animal:active { transform: scale(1.2); }
+  .animal .num {
+    position: absolute; top: -6px; right: -4px;
+    background: #ffd23f; color: var(--ink);
+    border-radius: 50%; width: 1.1em; height: 1.1em;
+    font-size: .38em; font-weight: bold;
+    display: none; align-items: center; justify-content: center;
+    box-shadow: 0 2px 0 rgba(0,0,0,.2);
+  }
+  .animal.counted .num { display: flex; }
+  .animal.counted { transform: scale(1.1); }
+  .dance { animation: dance .6s ease-in-out 3; }
+  @keyframes dance {
+    0%,100% { transform: translateY(0) rotate(0); }
+    25% { transform: translateY(-28px) rotate(-12deg); }
+    75% { transform: translateY(-28px) rotate(12deg); }
+  }
+  #answers {
+    display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+    padding: 10px 12px 24px; width: 100%; max-width: 760px;
+  }
+  .ans {
+    font-size: clamp(36px, 9vw, 56px); font-weight: bold; color: #fff;
+    width: clamp(70px, 17vw, 110px); height: clamp(70px, 17vw, 110px);
+    border: none; border-radius: 24px; cursor: pointer;
+    box-shadow: 0 6px 0 rgba(0,0,0,.25);
+    font-family: inherit;
+  }
+  .ans:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .ans.wiggle { animation: wiggle .4s; }
+  @keyframes wiggle {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+  #msg {
+    min-height: 1.4em; font-size: clamp(20px, 5vw, 30px); font-weight: bold; text-align: center;
+  }
+  .confetti {
+    position: fixed; top: -20px; font-size: 28px; pointer-events: none;
+    animation: fall 1.8s linear forwards; z-index: 10;
+  }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+  #soundBtn {
+    background: #fff; border: none; border-radius: 16px; font-size: 24px;
+    padding: 6px 12px; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.2);
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌳 Хөгжилтэй ой</h1>
+  <div>
+    <button id="soundBtn" aria-label="Дуу">🔊</button>
+    <span class="stars">⭐ <span id="score">0</span></span>
+  </div>
+</header>
+
+<div class="question" id="question">Хэдэн амьтан байна?</div>
+<div class="hint">Амьтан бүр дээр дарж тоол 👆</div>
+<div id="field"></div>
+<div id="msg"></div>
+<div id="answers"></div>
+
+<script>
+(function () {
+  var ANIMALS = ["🐰", "🐻", "🐥", "🐱", "🐶", "🐸", "🐼", "🦊"];
+  var COLORS = ["#ef476f", "#f78c1f", "#06a77d", "#118ab2", "#8a5cf6"];
+  var MAX = 5;
+  var field = document.getElementById("field");
+  var answersEl = document.getElementById("answers");
+  var msg = document.getElementById("msg");
+  var scoreEl = document.getElementById("score");
+  var soundBtn = document.getElementById("soundBtn");
+
+  var score = 0, target = 1, counted = 0, locked = false, soundOn = true, lastTarget = 0;
+
+  // --- Дуу (Web Speech + Web Audio) ---
+  var audioCtx = null;
+  function beep(freq, dur, type) {
+    if (!soundOn) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.value = 0.15;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+  function say(text) {
+    if (!soundOn || !window.speechSynthesis) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "mn-MN"; u.rate = 0.85; u.pitch = 1.3;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  var WORDS = ["", "нэг", "хоёр", "гурав", "дөрөв", "тав"];
+
+  soundBtn.onclick = function () {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? "🔊" : "🔇";
+  };
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function newRound() {
+    locked = false; counted = 0; msg.textContent = "";
+    do { target = 1 + Math.floor(Math.random() * MAX); } while (target === lastTarget);
+    lastTarget = target;
+    var animal = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+
+    field.innerHTML = "";
+    for (var i = 0; i < target; i++) {
+      var el = document.createElement("div");
+      el.className = "animal";
+      el.innerHTML = animal + '<span class="num"></span>';
+      el.onclick = onAnimalTap;
+      field.appendChild(el);
+    }
+
+    answersEl.innerHTML = "";
+    for (var n = 1; n <= MAX; n++) {
+      var b = document.createElement("button");
+      b.className = "ans";
+      b.textContent = n;
+      b.style.background = COLORS[n - 1];
+      b.dataset.n = n;
+      b.onclick = onAnswer;
+      answersEl.appendChild(b);
+    }
+  }
+
+  function onAnimalTap(e) {
+    var el = e.currentTarget;
+    if (el.classList.contains("counted") || locked) return;
+    counted++;
+    el.classList.add("counted");
+    el.querySelector(".num").textContent = counted;
+    beep(300 + counted * 80, 0.25);
+    say(WORDS[counted]);
+  }
+
+  function onAnswer(e) {
+    if (locked) return;
+    var btn = e.currentTarget;
+    var n = parseInt(btn.dataset.n, 10);
+    if (n === target) {
+      locked = true;
+      score++; scoreEl.textContent = score;
+      msg.textContent = "Бэлээ! Зөв байна! 🎉";
+      [523, 659, 784, 1047].forEach(function (f, i) {
+        setTimeout(function () { beep(f, 0.3, "triangle"); }, i * 130);
+      });
+      setTimeout(function () { say("Баяр хүргэе"); }, 500);
+      var all = field.querySelectorAll(".animal");
+      for (var i = 0; i < all.length; i++) {
+        all[i].classList.add("dance");
+        all[i].classList.add("counted");
+        all[i].querySelector(".num").textContent = i + 1;
+      }
+      confetti();
+      setTimeout(newRound, 2800);
+    } else {
+      msg.textContent = "Дахиад оролдъё! 💪";
+      beep(200, 0.3, "sawtooth");
+      btn.classList.remove("wiggle");
+      void btn.offsetWidth;
+      btn.classList.add("wiggle");
+    }
+  }
+
+  function confetti() {
+    var bits = ["⭐", "✨", "🎈", "🍎", "🌟"];
+    for (var i = 0; i < 24; i++) {
+      var c = document.createElement("div");
+      c.className = "confetti";
+      c.textContent = bits[i % bits.length];
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.animationDelay = Math.random() * 0.6 + "s";
+      document.body.appendChild(c);
+      setTimeout(function (x) { return function () { x.remove(); }; }(c), 2800);
+    }
+  }
+
+  newRound();
+})();
+</script>
+</body>
+</html>
