@@ -498,7 +498,10 @@
           speak(keys);
         }, 2000);
       }
-      setTimeout(newRound, (unlockedNow && grew) ? 6200 : (unlockedNow || grew) ? 4600 : 3000);
+      setTimeout(function () {
+        if (unlockedNow) { cur = save.unlocked; drawLevels(); } // давсан бол дараагийн түвшин рүү шилжинэ
+        newRound();
+      }, (unlockedNow && grew) ? 6200 : (unlockedNow || grew) ? 4600 : 3000);
     } else {
       msg.textContent = "Дахиад оролдъё! 💪";
       beep(200, 0.3, "sawtooth"); speak(["retry"]);
