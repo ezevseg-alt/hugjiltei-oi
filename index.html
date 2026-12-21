@@ -253,9 +253,9 @@
       locked = true;
       save.score++; save.done[cur]++;
       scoreEl.textContent = save.score; drawBar();
-      msg.textContent = "Бэлээ! Зөв байна! 🎉";
+      msg.textContent = "Зөв байна! Маш сайн! 🎉";
       [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { beep(f, 0.3, "triangle"); }, i * 130); });
-      setTimeout(function () { speak(["right", "good"]); }, 400);
+      setTimeout(function () { speak(["right"]); }, 400);
       var all = field.querySelectorAll(".animal:not(.gone)");
       for (var i = 0; i < all.length; i++) {
         all[i].classList.add("dance"); all[i].classList.add("counted");
@@ -268,9 +268,9 @@
       }
       persist();
       if (unlockedNow) {
-        setTimeout(function () { msg.textContent = "🔓 Шинэ түвшин нээгдлээ! Сайн байна!"; drawLevels(); speak(["unlock"]); }, 2600);
+        setTimeout(function () { msg.textContent = "🔓 Шинэ түвшин нээгдлээ! Сайн байна!"; drawLevels(); speak(["unlock"]); }, 2000);
       }
-      setTimeout(newRound, unlockedNow ? 5200 : 4300);
+      setTimeout(newRound, unlockedNow ? 4600 : 3000);
     } else {
       msg.textContent = "Дахиад оролдъё! 💪";
       beep(200, 0.3, "sawtooth"); speak(["retry"]);
