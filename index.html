@@ -5,90 +5,51 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Хөгжилтэй ой</title>
 <style>
-  :root {
-    --sky: #cdeefd;
-    --grass: #8fd16a;
-    --ink: #3b2f63;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; }
+  :root { --sky:#cdeefd; --grass:#8fd16a; --ink:#3b2f63; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; min-height:100%; }
   body {
-    font-family: "Trebuchet MS", "Comic Sans MS", system-ui, sans-serif;
-    background: linear-gradient(var(--sky) 0 62%, var(--grass) 62% 100%);
-    color: var(--ink);
-    display: flex; flex-direction: column; align-items: center;
-    overflow-x: hidden;
-    user-select: none;
+    font-family:"Trebuchet MS","Comic Sans MS",system-ui,sans-serif;
+    background:linear-gradient(var(--sky) 0 62%, var(--grass) 62% 100%) fixed;
+    color:var(--ink); display:flex; flex-direction:column; align-items:center;
+    overflow-x:hidden; user-select:none;
   }
-  header {
-    width: 100%; max-width: 760px; padding: 12px 16px;
-    display: flex; justify-content: space-between; align-items: center;
+  header { width:100%; max-width:760px; padding:10px 16px 4px; display:flex; justify-content:space-between; align-items:center; }
+  h1 { font-size:clamp(20px,5vw,32px); margin:0; }
+  .stars { font-size:clamp(22px,5vw,32px); font-weight:bold; }
+  #soundBtn { background:#fff; border:none; border-radius:16px; font-size:24px; padding:6px 12px; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.2); }
+  #levels { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; padding:4px 12px; width:100%; max-width:760px; }
+  .lvl {
+    border:none; border-radius:18px; padding:8px 12px; cursor:pointer; font-family:inherit;
+    font-size:clamp(14px,3.6vw,18px); font-weight:bold; background:#fff; color:var(--ink);
+    box-shadow:0 4px 0 rgba(0,0,0,.2); min-width:78px;
   }
-  h1 { font-size: clamp(22px, 5vw, 34px); margin: 0; }
-  .stars { font-size: clamp(22px, 5vw, 32px); font-weight: bold; }
-  .question {
-    font-size: clamp(20px, 4.5vw, 30px); font-weight: bold;
-    text-align: center; margin: 6px 16px;
-  }
-  .hint { font-size: clamp(16px, 3.5vw, 22px); margin-bottom: 4px; text-align: center; }
-  #field {
-    position: relative; width: min(92vw, 720px); height: min(46vh, 340px);
-    display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
-    gap: 10px; padding: 8px;
-  }
-  .animal {
-    font-size: clamp(56px, 14vw, 100px);
-    cursor: pointer; position: relative;
-    transition: transform .15s;
-    line-height: 1;
-  }
-  .animal:active { transform: scale(1.2); }
-  .animal .num {
-    position: absolute; top: -6px; right: -4px;
-    background: #ffd23f; color: var(--ink);
-    border-radius: 50%; width: 1.1em; height: 1.1em;
-    font-size: .38em; font-weight: bold;
-    display: none; align-items: center; justify-content: center;
-    box-shadow: 0 2px 0 rgba(0,0,0,.2);
-  }
-  .animal.counted .num { display: flex; }
-  .animal.counted { transform: scale(1.1); }
-  .dance { animation: dance .6s ease-in-out 3; }
-  @keyframes dance {
-    0%,100% { transform: translateY(0) rotate(0); }
-    25% { transform: translateY(-28px) rotate(-12deg); }
-    75% { transform: translateY(-28px) rotate(12deg); }
-  }
-  #answers {
-    display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
-    padding: 10px 12px 24px; width: 100%; max-width: 760px;
-  }
-  .ans {
-    font-size: clamp(36px, 9vw, 56px); font-weight: bold; color: #fff;
-    width: clamp(70px, 17vw, 110px); height: clamp(70px, 17vw, 110px);
-    border: none; border-radius: 24px; cursor: pointer;
-    box-shadow: 0 6px 0 rgba(0,0,0,.25);
-    font-family: inherit;
-  }
-  .ans:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
-  .ans.wiggle { animation: wiggle .4s; }
-  @keyframes wiggle {
-    0%,100% { transform: translateX(0); }
-    25% { transform: translateX(-10px); }
-    75% { transform: translateX(10px); }
-  }
-  #msg {
-    min-height: 1.4em; font-size: clamp(20px, 5vw, 30px); font-weight: bold; text-align: center;
-  }
-  .confetti {
-    position: fixed; top: -20px; font-size: 28px; pointer-events: none;
-    animation: fall 1.8s linear forwards; z-index: 10;
-  }
-  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
-  #soundBtn {
-    background: #fff; border: none; border-radius: 16px; font-size: 24px;
-    padding: 6px 12px; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.2);
-  }
+  .lvl small { display:block; font-weight:normal; font-size:.8em; }
+  .lvl.active { background:#ffd23f; }
+  .lvl.locked { opacity:.55; cursor:not-allowed; }
+  .progress { width:min(86vw,420px); height:14px; background:rgba(255,255,255,.7); border-radius:10px; overflow:hidden; margin:6px 0 0; }
+  .progress > div { height:100%; width:0; background:#ff8a3d; transition:width .4s; }
+  .question { font-size:clamp(28px,8vw,52px); font-weight:bold; text-align:center; margin:6px 16px 0; min-height:1.2em; }
+  .hint { font-size:clamp(15px,3.4vw,20px); margin-bottom:2px; text-align:center; }
+  #field { position:relative; width:min(94vw,720px); min-height:min(38vh,300px); display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:6px 10px; padding:6px; }
+  .group { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; padding:6px 10px; border-radius:20px; background:rgba(255,255,255,.35); }
+  .op { font-size:clamp(34px,9vw,60px); font-weight:bold; align-self:center; }
+  .animal { font-size:clamp(40px,10.5vw,76px); cursor:pointer; position:relative; transition:transform .15s; line-height:1; }
+  .animal:active { transform:scale(1.2); }
+  .animal.gone { opacity:.25; filter:grayscale(1); cursor:default; }
+  .animal .num { position:absolute; top:-6px; right:-4px; background:#ffd23f; color:var(--ink); border-radius:50%; width:1.1em; height:1.1em; font-size:.38em; font-weight:bold; display:none; align-items:center; justify-content:center; box-shadow:0 2px 0 rgba(0,0,0,.2); }
+  .animal.counted .num { display:flex; }
+  .animal.counted { transform:scale(1.08); }
+  .dance { animation:dance .6s ease-in-out 3; }
+  @keyframes dance { 0%,100%{transform:translateY(0) rotate(0);} 25%{transform:translateY(-28px) rotate(-12deg);} 75%{transform:translateY(-28px) rotate(12deg);} }
+  #answers { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; padding:8px 12px 24px; width:100%; max-width:760px; }
+  .ans { font-size:clamp(30px,8vw,52px); font-weight:bold; color:#fff; width:clamp(62px,15vw,100px); height:clamp(62px,15vw,100px); border:none; border-radius:22px; cursor:pointer; box-shadow:0 6px 0 rgba(0,0,0,.25); font-family:inherit; }
+  .ans:active { transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,.25); }
+  .ans.wiggle { animation:wiggle .4s; }
+  @keyframes wiggle { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-10px);} 75%{transform:translateX(10px);} }
+  #msg { min-height:1.4em; font-size:clamp(20px,5vw,30px); font-weight:bold; text-align:center; padding:0 10px; }
+  .confetti { position:fixed; top:-20px; font-size:28px; pointer-events:none; animation:fall 1.8s linear forwards; z-index:10; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(360deg); } }
 </style>
 </head>
 <body>
@@ -100,34 +61,58 @@
   </div>
 </header>
 
-<div class="question" id="question">Хэдэн амьтан байна?</div>
-<div class="hint">Амьтан бүр дээр дарж тоол 👆</div>
+<div id="levels"></div>
+<div class="progress"><div id="bar"></div></div>
+<div class="question" id="question"></div>
+<div class="hint" id="hint"></div>
 <div id="field"></div>
 <div id="msg"></div>
 <div id="answers"></div>
 
 <script>
 (function () {
-  var ANIMALS = ["🐰", "🐻", "🐥", "🐱", "🐶", "🐸", "🐼", "🦊"];
-  var COLORS = ["#ef476f", "#f78c1f", "#06a77d", "#118ab2", "#8a5cf6"];
-  var MAX = 5;
+  var ANIMALS = ["🐰","🐻","🐥","🐱","🐶","🐸","🐼","🦊"];
+  var COLORS = ["#ef476f","#f78c1f","#06a77d","#118ab2","#8a5cf6","#e63946","#2a9d8f","#e76f51","#3d5a80","#7b2cbf","#f4a261"];
+  var WORDS = ["нойл","нэг","хоёр","гурав","дөрөв","тав","зургаа","долоо","найм","ес","арав"];
+  var NEED = 5; // нэг түвшинг давахад хэрэгтэй зөв хариулт
+
+  // Түвшингүүд: type = count | add | sub
+  var LEVELS = [
+    { name: "Тоол",       sub: "1-5",      type: "count", max: 5 },
+    { name: "Тоол",       sub: "1-10",     type: "count", max: 10 },
+    { name: "Нэм",        sub: "10 хүртэл", type: "add",   max: 10 },
+    { name: "Хас",        sub: "10 хүртэл", type: "sub",   max: 10 }
+  ];
+
   var field = document.getElementById("field");
   var answersEl = document.getElementById("answers");
   var msg = document.getElementById("msg");
   var scoreEl = document.getElementById("score");
   var soundBtn = document.getElementById("soundBtn");
+  var levelsEl = document.getElementById("levels");
+  var questionEl = document.getElementById("question");
+  var hintEl = document.getElementById("hint");
+  var bar = document.getElementById("bar");
 
-  var score = 0, target = 1, counted = 0, locked = false, soundOn = true, lastTarget = 0;
+  // --- Хадгалалт (алдаа гарвал мартахгүй байхыг оролдоно) ---
+  var save = { unlocked: 0, score: 0, done: [0, 0, 0, 0] };
+  try {
+    var raw = localStorage.getItem("hugjiltei-oi");
+    if (raw) { var p = JSON.parse(raw); if (p && typeof p.unlocked === "number") save = p; }
+  } catch (e) {}
+  if (!save.done || save.done.length !== LEVELS.length) save.done = LEVELS.map(function () { return 0; });
+  function persist() { try { localStorage.setItem("hugjiltei-oi", JSON.stringify(save)); } catch (e) {} }
 
-  // --- Дуу (Web Speech + Web Audio) ---
+  var cur = 0, answer = 0, counted = 0, tapTotal = 0, locked = false, soundOn = true, lastAnswer = -1;
+
+  // --- Дуу ---
   var audioCtx = null;
   function beep(freq, dur, type) {
     if (!soundOn) return;
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
       var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = type || "sine"; o.frequency.value = freq;
-      g.gain.value = 0.15;
+      o.type = type || "sine"; o.frequency.value = freq; g.gain.value = 0.15;
       o.connect(g); g.connect(audioCtx.destination);
       o.start(); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
       o.stop(audioCtx.currentTime + dur);
@@ -142,100 +127,150 @@
       window.speechSynthesis.speak(u);
     } catch (e) {}
   }
-  var WORDS = ["", "нэг", "хоёр", "гурав", "дөрөв", "тав"];
+  soundBtn.onclick = function () { soundOn = !soundOn; soundBtn.textContent = soundOn ? "🔊" : "🔇"; };
 
-  soundBtn.onclick = function () {
-    soundOn = !soundOn;
-    soundBtn.textContent = soundOn ? "🔊" : "🔇";
-  };
+  function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = rnd(0, i); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function pickAnimal() { return ANIMALS[rnd(0, ANIMALS.length - 1)]; }
 
-  function shuffle(a) {
-    for (var i = a.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var t = a[i]; a[i] = a[j]; a[j] = t;
+  // --- Түвшний товчнууд ---
+  function drawLevels() {
+    levelsEl.innerHTML = "";
+    LEVELS.forEach(function (L, i) {
+      var b = document.createElement("button");
+      var isLocked = i > save.unlocked;
+      b.className = "lvl" + (i === cur ? " active" : "") + (isLocked ? " locked" : "");
+      b.innerHTML = (isLocked ? "🔒 " : (i < save.unlocked ? "✅ " : "")) + L.name + "<small>" + L.sub + "</small>";
+      b.onclick = function () {
+        if (isLocked) { msg.textContent = "Өмнөх түвшнийг эхлээд давъя! 💪"; beep(200, 0.2, "sawtooth"); return; }
+        cur = i; lastAnswer = -1; drawLevels(); newRound();
+      };
+      levelsEl.appendChild(b);
+    });
+  }
+
+  function drawBar() {
+    var d = Math.min(save.done[cur], NEED);
+    bar.style.width = (d / NEED * 100) + "%";
+  }
+
+  function makeAnimals(n, animal, parent, gone) {
+    for (var i = 0; i < n; i++) {
+      var el = document.createElement("div");
+      el.className = "animal" + (i >= n - gone ? " gone" : "");
+      el.innerHTML = animal + '<span class="num"></span>';
+      el.onclick = onAnimalTap;
+      parent.appendChild(el);
     }
-    return a;
   }
 
   function newRound() {
     locked = false; counted = 0; msg.textContent = "";
-    do { target = 1 + Math.floor(Math.random() * MAX); } while (target === lastTarget);
-    lastTarget = target;
-    var animal = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+    var L = LEVELS[cur], animal = pickAnimal(), choices = [];
+    field.innerHTML = ""; answersEl.innerHTML = "";
+    scoreEl.textContent = save.score; drawBar();
 
-    field.innerHTML = "";
-    for (var i = 0; i < target; i++) {
-      var el = document.createElement("div");
-      el.className = "animal";
-      el.innerHTML = animal + '<span class="num"></span>';
-      el.onclick = onAnimalTap;
-      field.appendChild(el);
+    if (L.type === "count") {
+      do { answer = rnd(1, L.max); } while (answer === lastAnswer);
+      questionEl.textContent = "Хэдэн амьтан байна?";
+      hintEl.textContent = "Амьтан бүр дээр дарж тоол 👆";
+      var g = document.createElement("div"); g.className = "group";
+      makeAnimals(answer, animal, g, 0); field.appendChild(g);
+      for (var n = 1; n <= L.max; n++) choices.push(n);
+    } else if (L.type === "add") {
+      var a, b;
+      do { a = rnd(1, 9); b = rnd(1, 10 - a); answer = a + b; } while (answer === lastAnswer);
+      questionEl.textContent = a + " + " + b + " = ?";
+      hintEl.textContent = "Бүх амьтныг тоолж үз 👆";
+      var g1 = document.createElement("div"); g1.className = "group"; makeAnimals(a, animal, g1, 0);
+      var op = document.createElement("div"); op.className = "op"; op.textContent = "+";
+      var g2 = document.createElement("div"); g2.className = "group"; makeAnimals(b, animal, g2, 0);
+      field.appendChild(g1); field.appendChild(op); field.appendChild(g2);
+      choices = distractors(answer, 0, 10);
+    } else {
+      var total, take;
+      do { total = rnd(2, 10); take = rnd(1, total - 1); answer = total - take; } while (answer === lastAnswer);
+      questionEl.textContent = total + " − " + take + " = ?";
+      hintEl.textContent = "Бүдэг амьтад явчихлаа. Үлдсэнийг тоол 👆";
+      var g3 = document.createElement("div"); g3.className = "group";
+      makeAnimals(total, animal, g3, take); field.appendChild(g3);
+      choices = distractors(answer, 0, 10);
     }
+    lastAnswer = answer;
 
-    answersEl.innerHTML = "";
-    for (var n = 1; n <= MAX; n++) {
-      var b = document.createElement("button");
-      b.className = "ans";
-      b.textContent = n;
-      b.style.background = COLORS[n - 1];
-      b.dataset.n = n;
-      b.onclick = onAnswer;
-      answersEl.appendChild(b);
+    choices.forEach(function (n) {
+      var btn = document.createElement("button");
+      btn.className = "ans"; btn.textContent = n; btn.style.background = COLORS[n % COLORS.length];
+      btn.dataset.n = n; btn.onclick = onAnswer; answersEl.appendChild(btn);
+    });
+    if (L.type !== "count") say(questionEl.textContent.replace("+", "нэмэх").replace("−", "хасах").replace("= ?", "хэд вэ"));
+  }
+
+  // зөв хариулт + 3 андуулагч, эрэмбэлсэн
+  function distractors(ans, lo, hi) {
+    var set = [ans], tries = 0;
+    while (set.length < 4 && tries++ < 60) {
+      var c = ans + rnd(-3, 3);
+      if (c >= lo && c <= hi && set.indexOf(c) === -1) set.push(c);
     }
+    return set.sort(function (x, y) { return x - y; });
   }
 
   function onAnimalTap(e) {
     var el = e.currentTarget;
-    if (el.classList.contains("counted") || locked) return;
+    if (el.classList.contains("counted") || el.classList.contains("gone") || locked) return;
     counted++;
     el.classList.add("counted");
     el.querySelector(".num").textContent = counted;
-    beep(300 + counted * 80, 0.25);
-    say(WORDS[counted]);
+    beep(300 + counted * 50, 0.25);
+    say(WORDS[counted] || String(counted));
   }
 
   function onAnswer(e) {
     if (locked) return;
-    var btn = e.currentTarget;
-    var n = parseInt(btn.dataset.n, 10);
-    if (n === target) {
+    var btn = e.currentTarget, n = parseInt(btn.dataset.n, 10);
+    if (n === answer) {
       locked = true;
-      score++; scoreEl.textContent = score;
+      save.score++; save.done[cur]++;
+      scoreEl.textContent = save.score; drawBar();
       msg.textContent = "Бэлээ! Зөв байна! 🎉";
-      [523, 659, 784, 1047].forEach(function (f, i) {
-        setTimeout(function () { beep(f, 0.3, "triangle"); }, i * 130);
-      });
+      [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { beep(f, 0.3, "triangle"); }, i * 130); });
       setTimeout(function () { say("Баяр хүргэе"); }, 500);
-      var all = field.querySelectorAll(".animal");
+      var all = field.querySelectorAll(".animal:not(.gone)");
       for (var i = 0; i < all.length; i++) {
-        all[i].classList.add("dance");
-        all[i].classList.add("counted");
+        all[i].classList.add("dance"); all[i].classList.add("counted");
         all[i].querySelector(".num").textContent = i + 1;
       }
       confetti();
-      setTimeout(newRound, 2800);
+      var unlockedNow = false;
+      if (save.done[cur] >= NEED && save.unlocked === cur && cur < LEVELS.length - 1) {
+        save.unlocked = cur + 1; unlockedNow = true;
+      }
+      persist();
+      if (unlockedNow) {
+        setTimeout(function () { msg.textContent = "🔓 Шинэ түвшин нээгдлээ! Сайн байна!"; drawLevels(); say("Шинэ түвшин нээгдлээ"); }, 1200);
+      }
+      setTimeout(newRound, unlockedNow ? 3600 : 2800);
     } else {
       msg.textContent = "Дахиад оролдъё! 💪";
       beep(200, 0.3, "sawtooth");
-      btn.classList.remove("wiggle");
-      void btn.offsetWidth;
-      btn.classList.add("wiggle");
+      btn.classList.remove("wiggle"); void btn.offsetWidth; btn.classList.add("wiggle");
     }
   }
 
   function confetti() {
-    var bits = ["⭐", "✨", "🎈", "🍎", "🌟"];
+    var bits = ["⭐","✨","🎈","🍎","🌟"];
     for (var i = 0; i < 24; i++) {
       var c = document.createElement("div");
-      c.className = "confetti";
-      c.textContent = bits[i % bits.length];
-      c.style.left = Math.random() * 100 + "vw";
-      c.style.animationDelay = Math.random() * 0.6 + "s";
+      c.className = "confetti"; c.textContent = bits[i % bits.length];
+      c.style.left = Math.random() * 100 + "vw"; c.style.animationDelay = Math.random() * 0.6 + "s";
       document.body.appendChild(c);
       setTimeout(function (x) { return function () { x.remove(); }; }(c), 2800);
     }
   }
 
+  cur = Math.min(save.unlocked, LEVELS.length - 1);
+  drawLevels();
   newRound();
 })();
 </script>
