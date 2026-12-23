@@ -1,17 +1,30 @@
-const http = require('http'), fs = require('fs'), path = require('path');
+const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 const port = process.env.PORT || 3000;
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
+const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 const hidden = ['server.js', 'package.json'];
+const textTypes = ['.html', '.js', '.css', '.webmanifest', '.svg'];
 http.createServer((req, res) => {
-  let p = decodeURIComponent(req.url.split('?')[0]);
+  const [rawPath, query] = req.url.split('?');
+  let p = decodeURIComponent(rawPath);
   if (p === '/') p = '/index.html';
   const f = path.join(__dirname, path.normalize(p).replace(/^(\.\.[\/\\])+/, ''));
-  if (!f.startsWith(__dirname) || hidden.includes(path.basename(f))) { res.writeHead(404); return res.end('Not found'); }
+  if (!f.startsWith(__dirname) || hidden.includes(path.basename(f)) || f.includes(path.sep + 'tools' + path.sep)) { res.writeHead(404); return res.end('Not found'); }
   fs.stat(f, (e, st) => {
     if (e || !st.isFile()) { res.writeHead(404); return res.end('Not found'); }
-    const type = types[path.extname(f)] || 'application/octet-stream';
-    const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes' };
-    if (['.mp3', '.png'].includes(path.extname(f))) headers['Cache-Control'] = 'public, max-age=86400';
+    const ext = path.extname(f);
+    const type = types[ext] || 'application/octet-stream';
+    const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Last-Modified': st.mtime.toUTCString() };
+    if (ext === '.mp3' && /(^|&)v=/.test(query || '')) headers['Cache-Control'] = 'public, max-age=31536000, immutable'; // хувилбартай sprite
+    else if (['.mp3', '.png'].includes(ext)) headers['Cache-Control'] = 'public, max-age=86400';
+    else headers['Cache-Control'] = 'no-cache'; // html, js: шинэчлэлт шууд хүрнэ (304-өөр хурдан шалгана)
+    const ims = req.headers['if-modified-since'];
+    if (ims && Math.floor(st.mtimeMs / 1000) <= Math.floor(Date.parse(ims) / 1000)) { res.writeHead(304, headers); return res.end(); }
+    // текст файлыг шахаж илгээнэ
+    if (textTypes.includes(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      delete headers['Accept-Ranges'];
+      res.writeHead(200, Object.assign(headers, { 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding' }));
+      return fs.createReadStream(f).pipe(zlib.createGzip()).pipe(res);
+    }
     // iPhone (Safari) дууг Range хүсэлтээр авдаг тул дэмжинэ
     const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
     if (m) {

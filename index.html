@@ -141,6 +141,7 @@
   </div>
 </div>
 
+<script src="audio/sprite.js"></script>
 <script>
 (function () {
   var ANIMALS = ["🐰","🐻","🐥","🐱","🐶","🐸","🐼","🦊"];
@@ -213,7 +214,7 @@
   function beep(freq, dur, type) {
     if (!soundOn) return;
     try {
-      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (!getCtx()) return;
       var o = audioCtx.createOscillator(), g = audioCtx.createGain();
       o.type = type || "sine"; o.frequency.value = freq; g.gain.value = 0.15;
       o.connect(g); g.connect(audioCtx.destination);
@@ -222,29 +223,65 @@
     } catch (e) {}
   }
 
-  // --- Монгол хоолой (бэлэн дууны файлууд: audio/*.mp3) ---
-  var CLIPS = ["q_count","plus","minus","how","which","ve","good","right","retry","unlock","n0","ba","cmp_big","cmp_small","next","prev","missing","in_tens","in_ones","pet_grow","pet_new"];
-  var i0; for (i0 = 1; i0 <= 20; i0++) CLIPS.push("n" + i0);
-  for (i0 = 3; i0 <= 10; i0++) CLIPS.push("s" + i0);
-  for (i0 = 2; i0 <= 9; i0++) CLIPS.push("t" + i0);
-  var clipCache = {}, seq = 0, nowPlaying = null;
+  // --- Монгол хоолой ---
+  // Бүх клип нэг audio/sprite.mp3 файлд (tools/build_sprite.py). Нэг удаа татаж, санах ойд
+  // задлаад Web Audio-гоор шууд тоглуулна: асуулт бүрт сүлжээ хүлээхгүй.
+  var SP = window.SPRITE || null, spriteBuf = null, spriteFailed = !SP, spriteWait = null, playing = [];
+  var clipCache = {}, seq = 0;
+  function getCtx() {
+    if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    return audioCtx;
+  }
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} // iPhone чимээгүй горимд ч дуугарна
+  function loadSprite() {
+    var c = getCtx();
+    if (!SP || !c || !window.fetch) { spriteFailed = true; return; }
+    function fail() { spriteFailed = true; if (spriteWait) { var k = spriteWait; spriteWait = null; speak(k); } }
+    function done(buf) { if (!buf || spriteBuf) return; spriteBuf = buf; if (spriteWait) { var k = spriteWait; spriteWait = null; speak(k); } }
+    fetch("audio/sprite.mp3?v=" + SP.v).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(function (ab) { var p = c.decodeAudioData(ab, done, fail); if (p && p.then) p.then(done, function () {}); })
+      .catch(fail);
+  }
+  // Нөөц арга: sprite ажиллахгүй бол клип бүрийг тусад нь (зөвхөн хэрэгтэй үед) татна
   function clip(k) {
     if (!clipCache[k]) { var a = new Audio("audio/" + k + ".mp3"); a.preload = "auto"; clipCache[k] = a; }
     return clipCache[k];
   }
-  CLIPS.forEach(clip);
+  function stopSpeech() {
+    seq++;
+    playing.forEach(function (s) { try { s.stop(); } catch (e) {} }); playing = [];
+    Object.keys(clipCache).forEach(function (k) { try { clipCache[k].pause(); } catch (e) {} });
+  }
+  // клипүүдийн нийт урт (секунд), дараагийн асуулт руу шилжих хугацаанд ашиглана
+  function speechLen(keys) {
+    var t = 0; keys.forEach(function (k) { t += (SP && SP.clips[k] ? SP.clips[k][1] : 1) + 0.06; }); return t;
+  }
   function speak(keys) {
     if (!soundOn) return;
-    var id = ++seq, i = 0;
-    Object.keys(clipCache).forEach(function (k) { try { clipCache[k].pause(); clipCache[k].currentTime = 0; } catch (e) {} });
+    stopSpeech();
+    var c = audioCtx;
+    if (spriteBuf && c) {
+      if (c.state === "suspended" && c.resume) c.resume();
+      var t = c.currentTime + 0.03;
+      keys.forEach(function (k) {
+        var e = SP.clips[k]; if (!e) return;
+        var src = c.createBufferSource(); src.buffer = spriteBuf; src.connect(c.destination);
+        src.start(t, Math.max(0, e[0] - 0.03), e[1] + 0.1);
+        playing.push(src); t += e[1] + 0.06;
+      });
+      return;
+    }
+    if (!spriteFailed) { spriteWait = keys; return; } // татаж дуусмагц тоглуулна
+    var id = seq, i = 0;
     function next() {
       if (id !== seq || i >= keys.length) return;
-      var a = clip(keys[i++]); nowPlaying = a;
+      var a = clip(keys[i++]);
       a.onended = function () { a.onended = null; setTimeout(next, 60); };
       try { a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
     }
     next();
   }
+  loadSprite();
   // 1-100 хүртэлх тоог дууны файлуудын жагсаалт болгоно
   function numKeys(n) {
     if (n <= 20) return ["n" + n];
@@ -504,7 +541,7 @@
       msg.textContent = "Зөв! Дараагийнхыг анхнаасаа олъё 👍";
       beep(523, 0.2, "triangle"); setTimeout(function () { beep(659, 0.25, "triangle"); }, 130);
       setTimeout(function () { speak(["good"]); }, 300);
-      setTimeout(newRound, 2600);
+      setTimeout(newRound, 1900);
       return;
     }
     if (n === answer) {
@@ -515,7 +552,8 @@
       scoreEl.textContent = save.score; drawBar(); drawPet(before);
       msg.textContent = "Зөв байна! Маш сайн! 🎉";
       [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { beep(f, 0.3, "triangle"); }, i * 130); });
-      setTimeout(function () { speak(["right"]); }, 400);
+      setTimeout(function () { speak(["right"]); }, 300);
+      var afterRight = 300 + speechLen(["right"]) * 1000 + 200, extra = 0;
       var all = field.querySelectorAll(".animal:not(.gone), .rod:not(.gone)");
       for (var i = 0; i < all.length; i++) {
         all[i].classList.add("dance");
@@ -533,12 +571,13 @@
           if (unlockedNow) { msg.textContent = "🔓 Шинэ түвшин нээгдлээ! Сайн байна!"; drawLevels(); keys.push("unlock"); }
           if (grew) { drawPet(save.score, true); if (!unlockedNow) msg.textContent = newPet ? "🥚 Шинэ амьтан гарч ирлээ!" : "🌟 Амьтан чинь өслөө!"; keys.push(newPet ? "pet_new" : "pet_grow"); }
           speak(keys);
-        }, 2000);
+        }, afterRight);
+        extra = speechLen((unlockedNow ? ["unlock"] : []).concat(grew ? [newPet ? "pet_new" : "pet_grow"] : [])) * 1000 + 400;
       }
       setTimeout(function () {
         if (unlockedNow) { cur = save.unlocked; drawLevels(); } // давсан бол дараагийн түвшин рүү шилжинэ
         newRound();
-      }, (unlockedNow && grew) ? 6200 : (unlockedNow || grew) ? 4600 : 3000);
+      }, Math.max(1800, afterRight + extra + 300));
     } else {
       firstTry = false; btn.classList.add("wrong");
       msg.textContent = "Дахиад оролдъё! 💪";
@@ -570,25 +609,11 @@
     if (on) { nameInput.value = save.name || ""; }
   }
   changeBtn.onclick = function () { askName(true); nameInput.focus(); };
-  // Утсан дээр дуу зөвхөн хүүхэд дарсны дараа гардаг тул товч дарах үед бүх дууг "сэрээнэ"
-  function unlockAudio(done) {
-    try {
-      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.resume) audioCtx.resume();
-    } catch (e) {}
-    var keys = Object.keys(clipCache), left = keys.length, finished = false;
-    function one() { if (--left <= 0) finish(); }
-    function finish() { if (finished) return; finished = true; keys.forEach(function (k) { clipCache[k].muted = false; }); done(); }
-    keys.forEach(function (k) {
-      var a = clipCache[k];
-      try {
-        a.muted = true;
-        var p = a.play();
-        if (p && p.then) p.then(function () { if (a !== nowPlaying) { a.pause(); a.currentTime = 0; } one(); }, one);
-        else { a.pause(); a.currentTime = 0; one(); }
-      } catch (e) { one(); }
-    });
-    setTimeout(finish, 1500); // удаан ачаалбал хүлээхгүй
+  // Утсан дээр дуу зөвхөн хүүхэд товч дарсны дараа гардаг тул Эхлэх дээр дууг асаана
+  function unlockAudio() {
+    var c = getCtx();
+    try { if (c && c.resume) c.resume(); } catch (e) {}
+    try { var src = c.createBufferSource(); src.buffer = c.createBuffer(1, 1, 22050); src.connect(c.destination); src.start(0); } catch (e) {}
   }
   function start() {
     if (!nameInput.hidden) {
@@ -597,7 +622,8 @@
     }
     showName();
     startEl.style.display = "none";
-    unlockAudio(newRound);
+    unlockAudio();
+    newRound();
   }
   document.getElementById("startBtn").onclick = start;
   nameInput.onkeydown = function (e) { if (e.key === "Enter") start(); };
