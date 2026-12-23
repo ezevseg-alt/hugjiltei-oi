@@ -1,0 +1,25 @@
+name: Монгол хоолой үүсгэх
+# stories.js-д шинэ өгүүлбэр нэмсний дараа Actions хуудаснаас гараар ажиллуулна.
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - run: pip install edge-tts==7.4.2
+      - run: python3 tools/tts.py
+      - run: python3 tools/build_sprite.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio
+          git diff --cached --quiet && echo "Шинэ дуу алга" && exit 0
+          git commit -m "Монгол хоолой: шинэ клипүүд, sprite шинэчлэв"
+          git push
