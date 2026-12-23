@@ -93,6 +93,19 @@
   .ans.wiggle { animation:wiggle .4s; }
   @keyframes wiggle { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-10px);} 75%{transform:translateX(10px);} }
   #msg { min-height:1.4em; font-size:clamp(20px,5vw,30px); font-weight:bold; text-align:center; padding:0 10px; }
+  .ans.wrong { opacity:.35; filter:grayscale(1); cursor:default; }
+  #kidName { font-size:clamp(14px,3.4vw,18px); font-weight:bold; margin-right:6px; }
+  /* Эхлэх дэлгэц */
+  #start { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; padding:16px;
+           background:linear-gradient(var(--sky) 0 62%, var(--grass) 62% 100%); }
+  #start .card { background:rgba(255,255,255,.85); border-radius:28px; padding:22px 20px; width:min(92vw,420px); text-align:center; box-shadow:0 8px 0 rgba(0,0,0,.15); }
+  #start .big { font-size:clamp(48px,14vw,80px); line-height:1; }
+  #start h2 { margin:8px 0 4px; font-size:clamp(26px,7vw,38px); }
+  #start p { margin:4px 0 12px; font-size:clamp(16px,4vw,20px); }
+  #nameInput { font-family:inherit; font-size:clamp(20px,5vw,26px); text-align:center; width:100%; padding:10px; border-radius:16px; border:3px solid #8fd16a; outline:none; color:var(--ink); }
+  #startBtn { margin-top:14px; font-family:inherit; font-size:clamp(28px,8vw,40px); font-weight:bold; color:#fff; background:#ff8a3d; border:none; border-radius:22px; padding:12px 34px; cursor:pointer; box-shadow:0 6px 0 rgba(0,0,0,.25); }
+  #startBtn:active { transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,.25); }
+  #changeName { display:block; margin:12px auto 0; background:none; border:none; color:var(--ink); text-decoration:underline; font-family:inherit; font-size:15px; cursor:pointer; }
   .confetti { position:fixed; top:-20px; font-size:28px; pointer-events:none; animation:fall 1.8s linear forwards; z-index:10; }
   @keyframes fall { to { transform:translateY(110vh) rotate(360deg); } }
 </style>
@@ -101,6 +114,7 @@
 <header>
   <h1>🌳 Хөгжилтэй ой</h1>
   <div>
+    <span id="kidName"></span>
     <button id="soundBtn" aria-label="Дуу">🔊</button>
     <span class="stars">⭐ <span id="score">0</span></span>
   </div>
@@ -114,6 +128,17 @@
 <div id="field"></div>
 <div id="msg"></div>
 <div id="answers"></div>
+
+<div id="start">
+  <div class="card">
+    <div class="big">🐰🐻🐥</div>
+    <h2 id="startTitle">Сайн уу!</h2>
+    <p id="startText">Чиний нэр хэн бэ?</p>
+    <input id="nameInput" type="text" maxlength="20" autocomplete="off" placeholder="Нэрээ бичээрэй">
+    <button id="startBtn">Эхлэх ▶</button>
+    <button id="changeName" hidden>Нэр солих</button>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -179,6 +204,7 @@
   function persist() { try { localStorage.setItem("hugjiltei-oi", JSON.stringify(save)); } catch (e) {} }
 
   var cur = 0, answer = 0, counted = 0, locked = false, soundOn = true;
+  var firstTry = true; // энэ асуултад анх удаа зөв хариулсан эсэх (од зөвхөн үүнд өгнө)
   var history = {}; // түвшин бүрийн сүүлд асуусан асуултууд (давтахгүйн тулд)
 
   // --- Дуу ---
@@ -200,7 +226,7 @@
   var i0; for (i0 = 1; i0 <= 20; i0++) CLIPS.push("n" + i0);
   for (i0 = 3; i0 <= 10; i0++) CLIPS.push("s" + i0);
   for (i0 = 2; i0 <= 9; i0++) CLIPS.push("t" + i0);
-  var clipCache = {}, seq = 0;
+  var clipCache = {}, seq = 0, nowPlaying = null;
   function clip(k) {
     if (!clipCache[k]) { var a = new Audio("audio/" + k + ".mp3"); a.preload = "auto"; clipCache[k] = a; }
     return clipCache[k];
@@ -212,7 +238,7 @@
     Object.keys(clipCache).forEach(function (k) { try { clipCache[k].pause(); clipCache[k].currentTime = 0; } catch (e) {} });
     function next() {
       if (id !== seq || i >= keys.length) return;
-      var a = clip(keys[i++]);
+      var a = clip(keys[i++]); nowPlaying = a;
       a.onended = function () { a.onended = null; setTimeout(next, 60); };
       try { a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
     }
@@ -435,7 +461,7 @@
   }
 
   function newRound() {
-    locked = false; counted = 0; msg.textContent = "";
+    locked = false; counted = 0; firstTry = true; msg.textContent = "";
     var L = LEVELS[cur], g, tries = 0;
     var keep = L.type === "count" ? (L.max <= 5 ? 2 : 5) : 14;
     var h = history[cur] = history[cur] || [];
@@ -470,6 +496,16 @@
   function onAnswer(e) {
     if (locked) return;
     var btn = e.currentTarget, n = parseInt(btn.dataset.n, 10);
+    if (btn.classList.contains("wrong")) return;
+    if (n === answer && !firstTry) {
+      // Оролдсоны эцэст олсон: магтана, гэхдээ од, ахиц өгөхгүй
+      locked = true;
+      msg.textContent = "Зөв! Дараагийнхыг анхнаасаа олъё 👍";
+      beep(523, 0.2, "triangle"); setTimeout(function () { beep(659, 0.25, "triangle"); }, 130);
+      setTimeout(function () { speak(["good"]); }, 300);
+      setTimeout(newRound, 2600);
+      return;
+    }
     if (n === answer) {
       locked = true;
       var before = save.score;
@@ -503,6 +539,7 @@
         newRound();
       }, (unlockedNow && grew) ? 6200 : (unlockedNow || grew) ? 4600 : 3000);
     } else {
+      firstTry = false; btn.classList.add("wrong");
       msg.textContent = "Дахиад оролдъё! 💪";
       beep(200, 0.3, "sawtooth"); speak(["retry"]);
       btn.classList.remove("wiggle"); void btn.offsetWidth; btn.classList.add("wiggle");
@@ -520,9 +557,54 @@
     }
   }
 
+  // --- Нэр, Эхлэх дэлгэц ---
+  var startEl = document.getElementById("start"), nameInput = document.getElementById("nameInput");
+  var startTitle = document.getElementById("startTitle"), startText = document.getElementById("startText");
+  var changeBtn = document.getElementById("changeName");
+  function showName() { document.getElementById("kidName").textContent = save.name ? "🧒 " + save.name : ""; }
+  function askName(on) {
+    nameInput.hidden = !on; changeBtn.hidden = on || !save.name;
+    startTitle.textContent = (!on && save.name) ? "Сайн уу, " + save.name + "!" : "Сайн уу!";
+    startText.textContent = on ? "Чиний нэр хэн бэ?" : "Тоглоход бэлэн үү?";
+    if (on) { nameInput.value = save.name || ""; }
+  }
+  changeBtn.onclick = function () { askName(true); nameInput.focus(); };
+  // Утсан дээр дуу зөвхөн хүүхэд дарсны дараа гардаг тул товч дарах үед бүх дууг "сэрээнэ"
+  function unlockAudio(done) {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.resume) audioCtx.resume();
+    } catch (e) {}
+    var keys = Object.keys(clipCache), left = keys.length, finished = false;
+    function one() { if (--left <= 0) finish(); }
+    function finish() { if (finished) return; finished = true; keys.forEach(function (k) { clipCache[k].muted = false; }); done(); }
+    keys.forEach(function (k) {
+      var a = clipCache[k];
+      try {
+        a.muted = true;
+        var p = a.play();
+        if (p && p.then) p.then(function () { if (a !== nowPlaying) { a.pause(); a.currentTime = 0; } one(); }, one);
+        else { a.pause(); a.currentTime = 0; one(); }
+      } catch (e) { one(); }
+    });
+    setTimeout(finish, 1500); // удаан ачаалбал хүлээхгүй
+  }
+  function start() {
+    if (!nameInput.hidden) {
+      var nm = nameInput.value.replace(/\s+/g, " ").trim().slice(0, 20);
+      if (nm) { save.name = nm; persist(); }
+    }
+    showName();
+    startEl.style.display = "none";
+    unlockAudio(newRound);
+  }
+  document.getElementById("startBtn").onclick = start;
+  nameInput.onkeydown = function (e) { if (e.key === "Enter") start(); };
+
   cur = Math.min(save.unlocked, LEVELS.length - 1);
   drawLevels();
-  newRound();
+  showName();
+  askName(!save.name);
 })();
 </script>
 </body>
