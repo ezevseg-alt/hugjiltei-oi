@@ -10,8 +10,10 @@ RATE, GAP = 24000, 0.15  # 24 кГц моно, клип хооронд 0.15 се
 FILTER = ("silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02:"
           "stop_periods=-1:stop_duration=0.25:stop_threshold=-45dB:stop_silence=0.15")
 
-def main():
-    clips = sorted(f[:-4] for f in os.listdir(AUD) if f.endswith(".mp3") and f != "sprite.mp3")
+import re
+STORY = re.compile(r"^(a\d+|w\d+_\d+)$")  # өгүүлбэртэй бодлогын клипүүд тусдаа файлд (хэрэгтэй үед татна)
+
+def build(clips, out_name):
     gap = b"\x00\x00" * int(RATE * GAP)
     pcm, idx, pos = bytearray(gap), {}, len(gap) // 2
     with tempfile.TemporaryDirectory() as tmp:
@@ -29,12 +31,21 @@ def main():
         with wave.open(raw, "wb") as w:
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(bytes(pcm))
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-c:a", "libmp3lame", "-b:a", "48k",
-                        os.path.join(AUD, "sprite.mp3")], check=True)
-    ver = str(os.path.getsize(os.path.join(AUD, "sprite.mp3")))
+                        os.path.join(AUD, out_name)], check=True)
+    size = os.path.getsize(os.path.join(AUD, out_name))
+    print(out_name, len(clips), "clips,", size, "bytes")
+    return {"v": str(size), "clips": idx}
+
+def main():
+    names = sorted(f[:-4] for f in os.listdir(AUD)
+                   if f.endswith(".mp3") and not f.startswith("sprite") and not f.endswith(".raw.mp3"))
+    data = build([k for k in names if not STORY.match(k)], "sprite.mp3")
+    story = [k for k in names if STORY.match(k)]
+    if story:
+        data["story"] = build(story, "sprite_story.mp3")
     with open(os.path.join(AUD, "sprite.js"), "w") as f:
         f.write("// tools/build_sprite.py үүсгэсэн. Гараар бүү засаарай.\n")
-        f.write("window.SPRITE = " + json.dumps({"v": ver, "clips": idx}, separators=(",", ":")) + ";\n")
-    print(len(clips), "clips,", os.path.getsize(os.path.join(AUD, "sprite.mp3")), "bytes")
+        f.write("window.SPRITE = " + json.dumps(data, separators=(",", ":")) + ";\n")
 
 if __name__ == "__main__":
     sys.exit(main())
