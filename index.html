@@ -118,6 +118,30 @@
   #startBtn:active { transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,.25); }
   #changeName { display:block; margin:12px auto 0; background:none; border:none; color:var(--ink); text-decoration:underline; font-family:inherit; font-size:15px; cursor:pointer; }
   #start [hidden] { display:none; }
+  #parentBtn { background:#fff; border:none; border-radius:16px; font-size:20px; padding:6px 9px; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.2); margin-right:4px; }
+  #parent { position:fixed; inset:0; z-index:30; background:rgba(40,30,70,.45); overflow-y:auto; padding:14px 10px; }
+  #parent[hidden], #parent [hidden] { display:none; }
+  #parent .card { position:relative; background:#fff; border-radius:22px; padding:18px 16px; width:min(96vw,600px); margin:0 auto; user-select:text; }
+  #parent h2 { margin:0 0 6px; font-size:24px; }
+  #parent h3 { margin:16px 0 6px; font-size:18px; }
+  #parent p { margin:4px 0; font-size:15px; }
+  #parentClose { position:absolute; top:10px; right:12px; border:none; background:#eee; border-radius:50%; width:34px; height:34px; font-size:18px; cursor:pointer; }
+  .gateq { font-size:28px !important; font-weight:bold; margin:10px 0 !important; }
+  #gateIn { font-size:24px; width:120px; text-align:center; padding:6px; border-radius:12px; border:3px solid #8fd16a; }
+  #gateOk { font-family:inherit; font-size:20px; margin-left:8px; padding:8px 18px; border:none; border-radius:14px; background:#ff8a3d; color:#fff; font-weight:bold; cursor:pointer; }
+  #gateMsg { color:#c0392b; }
+  .rsum { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; }
+  .rsum div { flex:1 1 120px; background:#f3f0ff; border-radius:14px; padding:8px 10px; font-size:13px; }
+  .rsum b { display:block; font-size:22px; }
+  .rtab { width:100%; border-collapse:collapse; font-size:14px; }
+  .rtab th, .rtab td { text-align:left; padding:5px 4px; border-bottom:1px solid #eee; }
+  .rtab td.n { text-align:right; white-space:nowrap; }
+  .rtab tr.weak td { background:#fff3e0; }
+  .days { display:flex; align-items:flex-end; gap:6px; height:90px; margin:6px 0 2px; }
+  .days div { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; font-size:11px; height:100%; }
+  .days span.b { width:100%; background:#8fd16a; border-radius:6px 6px 0 0; min-height:2px; }
+  .mlist { font-size:14px; padding-left:18px; margin:4px 0; }
+  .mlist li { margin:3px 0; }
   .confetti { position:fixed; top:-20px; font-size:28px; pointer-events:none; animation:fall 1.8s linear forwards; z-index:10; }
   @keyframes fall { to { transform:translateY(110vh) rotate(360deg); } }
 </style>
@@ -127,6 +151,7 @@
   <h1>🌳 Хөгжилтэй ой</h1>
   <div>
     <span id="kidName"></span>
+    <button id="parentBtn" aria-label="Эцэг эхэд">👪</button>
     <button id="soundBtn" aria-label="Дуу">🔊</button>
     <span class="stars">⭐ <span id="score">0</span></span>
   </div>
@@ -140,6 +165,21 @@
 <div id="field"></div>
 <div id="msg"></div>
 <div id="answers"></div>
+
+<div id="parent" hidden>
+  <div class="card">
+    <button id="parentClose" aria-label="Хаах">✕</button>
+    <div id="gate">
+      <h2>Эцэг эхэд</h2>
+      <p>Энэ хуудсыг томчууд харна. Хариуг нь бичнэ үү:</p>
+      <p class="gateq" id="gateQ"></p>
+      <input id="gateIn" type="number" inputmode="numeric" autocomplete="off">
+      <button id="gateOk">Нээх</button>
+      <p id="gateMsg"></p>
+    </div>
+    <div id="report" hidden></div>
+  </div>
+</div>
 
 <div id="start">
   <div class="card">
@@ -225,6 +265,10 @@
     save.done = nd; save.v = 2;
   }
   while (save.done.length < LEVELS.length) save.done.push(0);
+  // эцэг эхийн хуудсын мэдээлэл: түвшин бүрт [анхнаасаа зөв, асуулт, буруу дарсан], өдөр бүрийн секунд, сүүлийн алдаанууд
+  if (!save.stats) save.stats = {};
+  if (!save.days) save.days = {};
+  if (!save.miss) save.miss = [];
   function passed(i) { return save.done[i] >= NEED || (i < LIN && save.unlocked > i); }
   function isOpen(i) {
     var L = LEVELS[i];
@@ -232,6 +276,15 @@
     if (L.type === "story" && !STORIES.length) return false;
     for (var r = 0; r < L.req.length; r++) if (!passed(L.req[r])) return false;
     return true;
+  }
+  function statOf(i) { return save.stats[i] || (save.stats[i] = [0, 0, 0]); }
+  function dayKey(d) { d = d || new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  var lastAct = 0;
+  function tick() { // идэвхтэй тоглосон хугацаа: үйлдэл хооронд хамгийн ихдээ 30 сек тооцно
+    var now = Date.now();
+    if (lastAct) { var k = dayKey(); save.days[k] = Math.round((save.days[k] || 0) + Math.min(now - lastAct, 30000) / 1000); }
+    lastAct = now;
+    var ks = Object.keys(save.days).sort(); while (ks.length > 31) delete save.days[ks.shift()];
   }
   function persist() { try { localStorage.setItem("hugjiltei-oi", JSON.stringify(save)); } catch (e) {} }
 
@@ -620,7 +673,7 @@
   }
 
   function onAnimalTap(e) {
-    var elx = e.currentTarget;
+    var elx = e.currentTarget; tick();
     if (elx.classList.contains("counted") || elx.classList.contains("gone") || locked) return;
     counted++;
     elx.classList.add("counted");
@@ -633,7 +686,10 @@
     if (locked) return;
     var btn = e.currentTarget, n = parseInt(btn.dataset.n, 10);
     if (btn.classList.contains("wrong")) return;
+    tick();
+    if (n === answer) statOf(cur)[1]++;
     if (n === answer && !firstTry) {
+      persist();
       // Оролдсоны эцэст олсон: магтана, гэхдээ од, ахиц өгөхгүй
       locked = true;
       msg.textContent = "Зөв! Дараагийнхыг анхнаасаа олъё 👍";
@@ -645,7 +701,7 @@
     if (n === answer) {
       locked = true;
       var before = save.score;
-      save.score++; save.done[cur]++;
+      save.score++; save.done[cur]++; statOf(cur)[0]++;
       var grew = stageIdx(save.score) > stageIdx(before), newPet = grew && stageIdx(save.score) % 4 === 0;
       scoreEl.textContent = save.score; drawBar(); drawPet(before);
       msg.textContent = "Зөв байна! Маш сайн! 🎉";
@@ -685,7 +741,12 @@
         newRound();
       }, Math.max(1800, afterRight + extra + 300));
     } else {
-      firstTry = false; btn.classList.add("wrong");
+      if (firstTry) { // асуулт бүрийн эхний алдааг тэмдэглэнэ
+        save.miss.push([dayKey(), cur, questionEl.textContent.slice(0, 90), n, answer]);
+        while (save.miss.length > 20) save.miss.shift();
+      }
+      statOf(cur)[2]++;
+      firstTry = false; btn.classList.add("wrong"); persist();
       msg.textContent = "Дахиад оролдъё! 💪";
       beep(200, 0.3, "sawtooth"); speak(["retry"]);
       btn.classList.remove("wiggle"); void btn.offsetWidth; btn.classList.add("wiggle");
@@ -702,6 +763,60 @@
       setTimeout(function (x) { return function () { x.remove(); }; }(c), 2800);
     }
   }
+
+  // --- Эцэг эхийн хуудас ---
+  var parentEl = document.getElementById("parent"), gateIn = document.getElementById("gateIn"), gateAns = 0;
+  function esc(t) { var d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+  function fmtMin(sec) { var m = Math.round(sec / 60); return m < 1 && sec > 0 ? "<1 мин" : m + " мин"; }
+  function openParent() {
+    var a = rnd(6, 9), b = rnd(6, 9); gateAns = a * b;
+    document.getElementById("gateQ").textContent = a + " × " + b + " = ?";
+    gateIn.value = ""; document.getElementById("gateMsg").textContent = "";
+    document.getElementById("gate").hidden = false; document.getElementById("report").hidden = true;
+    parentEl.hidden = false; stopSpeech();
+  }
+  function lvlName(i) { return LEVELS[i].name + " " + LEVELS[i].sub; }
+  function buildReport() {
+    var today = dayKey(), week = 0, days = [], maxS = 1, d0 = new Date();
+    for (var k = 6; k >= 0; k--) {
+      var d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - k), key = dayKey(d), sec = save.days[key] || 0;
+      week += sec; maxS = Math.max(maxS, sec); days.push([["Ня","Да","Мя","Лх","Пү","Ба","Бя"][d.getDay()], sec]);
+    }
+    var passedN = 0; ORDER.forEach(function (i) { if (passed(i)) passedN++; });
+    var h = "<h2>" + esc(save.name ? "Ахиц: " + save.name : "Хүүхдийн ахиц") + "</h2>";
+    h += '<div class="rsum"><div>Өнөөдөр<b>' + fmtMin(save.days[today] || 0) + '</b></div><div>Сүүлийн 7 хоног<b>' + fmtMin(week) +
+         '</b></div><div>Давсан түвшин<b>' + passedN + " / " + LEVELS.length + '</b></div><div>Нийт од<b>⭐ ' + save.score + "</b></div></div>";
+    h += '<div class="days">' + days.map(function (x) {
+      return '<div><span class="b" style="height:' + Math.round(x[1] / maxS * 70) + 'px"></span>' + x[0] + "</div>"; }).join("") + "</div>";
+    h += "<p>Өдөр бүрийн тоглосон хугацаа (идэвхтэй тоглосон минут).</p>";
+    var rows = "", weak = [];
+    ORDER.forEach(function (i) {
+      var st = save.stats[i] || [0, 0, 0], asked = st[1], first = st[0], acc = asked ? Math.round(first / asked * 100) : null;
+      var state = passed(i) ? "✅" : isOpen(i) ? "▶️" : "🔒";
+      if (!asked && !isOpen(i)) return;
+      var isWeak = asked >= 5 && acc < 70; if (isWeak) weak.push(lvlName(i));
+      rows += "<tr" + (isWeak ? ' class="weak"' : "") + "><td>" + state + " " + esc(lvlName(i)) + '</td><td class="n">' + (asked ? first + " / " + asked : "-") +
+              '</td><td class="n">' + (acc === null ? "-" : acc + "%") + '</td><td class="n">' + st[2] + "</td></tr>";
+    });
+    h += "<h3>Анхаарах</h3><p>" + (weak.length ? "Эдгээр түвшинд анхны оролдлогоор зөв хариулах нь 70%-иас бага байна: <b>" + esc(weak.join(", ")) + "</b>." :
+         "Одоогоор онцгой хүндрэлтэй түвшин алга. (Дор хаяж 5 асуулт бодсон түвшнийг л тооцно.)") + "</p>";
+    h += "<h3>Түвшин бүрээр</h3><table class=\"rtab\"><tr><th>Түвшин</th><th class=\"n\">Анхнаасаа зөв</th><th class=\"n\">Хувь</th><th class=\"n\">Алдсан</th></tr>" + rows + "</table>";
+    h += "<p>▶️ нээлттэй, ✅ давсан, 🔒 хаалттай. \"Алдсан\" нь буруу товч дарсан тоо.</p>";
+    if (save.miss.length) {
+      h += "<h3>Сүүлд алдсан асуултууд</h3><ul class=\"mlist\">" + save.miss.slice().reverse().map(function (m) {
+        return "<li>" + esc(m[2]) + " <br><small>" + esc(m[0]) + ", " + esc(lvlName(m[1])) + ": " + m[3] + " гэж дарсан, зөв нь " + m[4] + "</small></li>"; }).join("") + "</ul>";
+    }
+    h += "<p><small>Мэдээлэл зөвхөн энэ төхөөрөмж дээр хадгалагдана. Эцэг эхийн хуудас 2026-12-26-нд нэмэгдсэн тул өмнөх тоглолт энд тоологдоогүй.</small></p>";
+    var r = document.getElementById("report"); r.innerHTML = h; r.hidden = false; document.getElementById("gate").hidden = true;
+  }
+  function checkGate() {
+    if (parseInt(gateIn.value, 10) === gateAns) buildReport();
+    else { document.getElementById("gateMsg").textContent = "Буруу байна, дахин оролдоно уу."; gateIn.value = ""; }
+  }
+  document.getElementById("parentBtn").onclick = openParent;
+  document.getElementById("parentClose").onclick = function () { parentEl.hidden = true; };
+  document.getElementById("gateOk").onclick = checkGate;
+  gateIn.onkeydown = function (e) { if (e.key === "Enter") checkGate(); };
 
   // --- Нэр, Эхлэх дэлгэц ---
   var startEl = document.getElementById("start"), nameInput = document.getElementById("nameInput");
@@ -722,6 +837,7 @@
     try { var src = c.createBufferSource(); src.buffer = c.createBuffer(1, 1, 22050); src.connect(c.destination); src.start(0); } catch (e) {}
   }
   function start() {
+    lastAct = Date.now();
     if (!nameInput.hidden) {
       var nm = nameInput.value.replace(/\s+/g, " ").trim().slice(0, 20);
       if (nm) { save.name = nm; persist(); }
