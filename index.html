@@ -34,7 +34,7 @@
     color:var(--ink); display:flex; flex-direction:column; align-items:center;
     overflow-x:hidden; user-select:none;
   }
-  header { width:100%; max-width:760px; padding:10px 16px 4px; display:flex; justify-content:space-between; align-items:center; }
+  header { gap:6px; width:100%; max-width:760px; padding:10px 16px 4px; display:flex; justify-content:space-between; align-items:center; }
   h1 { font-size:clamp(20px,5vw,32px); margin:0; }
   .stars { font-size:clamp(22px,5vw,32px); font-weight:bold; }
   #soundBtn { background:#fff; border:none; border-radius:16px; font-size:24px; padding:6px 12px; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.2); }
@@ -105,7 +105,15 @@
   .lvl.storylvl:not(.locked) { background:#e6f4ff; }
   .lvl.storylvl.active { background:#ffd23f; }
   .ans.wrong { opacity:.35; filter:grayscale(1); cursor:default; }
-  #kidName { font-size:clamp(14px,3.4vw,18px); font-weight:bold; margin-right:6px; }
+  #kidName { font-size:clamp(13px,3.2vw,18px); font-weight:bold; margin-right:4px; max-width:26vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  header > div { display:flex; align-items:center; gap:4px; white-space:nowrap; flex-shrink:0; }
+  h1 { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  @media (max-width:520px) {
+    h1 { font-size:18px; }
+    #soundBtn, #parentBtn { font-size:17px; padding:4px 7px; border-radius:12px; }
+    .stars { font-size:20px; }
+    #kidName { font-size:13px; }
+  }
   /* Эхлэх дэлгэц */
   #start { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; padding:16px;
            background:linear-gradient(var(--sky) 0 62%, var(--grass) 62% 100%); }
@@ -348,7 +356,7 @@
     return t;
   }
   function speak(keys) {
-    if (!soundOn) return;
+    if (!soundOn || !document.getElementById("parent").hidden) return; // эцэг эхийн хуудас нээлттэй үед дуугүй
     stopSpeech();
     var c = audioCtx, need = {}, ready = true, broken = false;
     keys.forEach(function (k) { var gname = groupOf(k); if (gname) need[gname] = 1; });
