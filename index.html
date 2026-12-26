@@ -95,6 +95,13 @@
   #msg { min-height:1.4em; font-size:clamp(20px,5vw,30px); font-weight:bold; text-align:center; padding:0 10px; }
   .question.story { font-size:clamp(19px,4.8vw,28px); max-width:680px; line-height:1.35; }
   .hero { font-size:clamp(40px,10vw,64px); align-self:center; }
+  .box { display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 6px; border-radius:18px;
+         border:3px dashed rgba(59,47,99,.25); background:rgba(255,255,255,.35); }
+  .box .boxhead { font-size:clamp(26px,6.5vw,40px); line-height:1; }
+  #field .box .group { background:none; padding:0; max-width:clamp(96px,26vw,130px); gap:2px; }
+  #field .box .animal { font-size:clamp(22px,5.4vw,32px); }
+  .lvl.mullvl:not(.locked) { background:#fde7f3; }
+  .lvl.mullvl.active { background:#ffd23f; }
   .lvl.storylvl:not(.locked) { background:#e6f4ff; }
   .lvl.storylvl.active { background:#ffd23f; }
   .ans.wrong { opacity:.35; filter:grayscale(1); cursor:default; }
@@ -172,11 +179,15 @@
     { name: "Их, бага", sub: "100 хүртэл", type: "cmp", max: 100 },
     { name: "Холимог", sub: "бүгд", type: "mix", max: 100 },
     // Өгүүлбэртэй бодлого (stories.js). req: давсан байх ёстой түвшин
-    { name: "Бодлого", sub: "10 хүртэл", type: "story", max: 10, req: [3] },
-    { name: "Бодлого", sub: "20 хүртэл", type: "story", max: 20, req: [6, 16] }
+    { name: "Бодлого", sub: "10 хүртэл", type: "story", ops: ["add", "sub"], max: 10, req: [3] },
+    { name: "Бодлого", sub: "20 хүртэл", type: "story", ops: ["add", "sub"], max: 20, req: [6, 16] },
+    // Үржих ертөнц: амьтдын бүлгээр
+    { name: "Үржих", sub: "бүлгээр", type: "story", ops: ["mul"], max: 12, req: [17], world: "mul" },
+    { name: "Үржих", sub: "25 хүртэл", type: "story", ops: ["mul"], max: 25, req: [18], world: "mul" },
+    { name: "Хуваах", sub: "тэнцүү", type: "story", ops: ["div"], max: 20, req: [19], world: "mul" }
   ];
   var LIN = 16; // эхний 16 түвшин дарааллаараа нээгдэнэ
-  var ORDER = [0,1,2,3,16,4,5,6,17,7,8,9,10,11,12,13,14,15]; // товчны дараалал
+  var ORDER = [0,1,2,3,16,4,5,6,17,18,19,20,7,8,9,10,11,12,13,14,15]; // товчны дараалал
   var STORIES = window.STORIES || [];
   var MIX_POOL = [2,3,4,5,6,7,8,9,10,11,12,13,14];
   // хуучин хадгалалтын түвшний дугаарыг шинэ дугаар руу шилжүүлнэ
@@ -344,8 +355,8 @@
       var L = LEVELS[i];
       var b = document.createElement("button");
       var isLocked = !isOpen(i);
-      b.className = "lvl" + (i === cur ? " active" : "") + (isLocked ? " locked" : "") + (L.type === "story" ? " storylvl" : "");
-      b.innerHTML = (isLocked ? "🔒 " : (passed(i) ? "✅ " : (L.type === "story" ? "📖 " : ""))) + L.name + "<small>" + L.sub + "</small>";
+      b.className = "lvl" + (i === cur ? " active" : "") + (isLocked ? " locked" : "") + (L.world === "mul" ? " mullvl" : L.type === "story" ? " storylvl" : "");
+      b.innerHTML = (isLocked ? "🔒 " : (passed(i) ? "✅ " : (L.world === "mul" ? "✖️ " : L.type === "story" ? "📖 " : ""))) + L.name + "<small>" + L.sub + "</small>";
       b.onclick = function () {
         if (isLocked) { msg.textContent = "Өмнөх түвшнийг эхлээд давъя! 💪"; beep(200, 0.2, "sawtooth"); return; }
         cur = i; drawLevels(); newRound();
@@ -368,6 +379,13 @@
       g.appendChild(el);
     }
     return g;
+  }
+  // үржих, хуваахын бүлэг: дээр нь сав/амьтан, доор нь зүйлс
+  function boxGroup(head, n, obj) {
+    var box = document.createElement("div"); box.className = "box";
+    var h = document.createElement("div"); h.className = "boxhead"; h.textContent = head;
+    box.appendChild(h); box.appendChild(animalsGroup(n, obj, 0));
+    return box;
   }
   // аравтын саваа + нэгжийн куб (дарахад тоолж хэлнэ)
   function blocksGroup(n, goneTens) {
@@ -466,16 +484,22 @@
 
   // Өгүүлбэртэй бодлого: түүхийг уншиж, зургаар тоолуулна
   function genStory(L) {
-    var si = rnd(0, STORIES.length - 1), st = STORIES[si], a, b, ans;
+    var pool = []; STORIES.forEach(function (x, k) { if (!L.ops || L.ops.indexOf(x.op) !== -1) pool.push(k); });
+    var si = pool[rnd(0, pool.length - 1)], st = STORIES[si], a, b, ans;
     var big = L.max > 10;
     if (st.op === "add") {
       if (big) { do { a = rnd(2, 15); b = rnd(1, 20 - a); } while (a + b < 11); }
       else { a = rnd(1, 8); b = rnd(1, 10 - a); }
       ans = a + b;
-    } else {
+    } else if (st.op === "sub") {
       a = big ? rnd(11, 20) : rnd(3, 10); b = rnd(1, a - 1); ans = a - b;
+    } else if (st.op === "mul") { // a бүлэг, бүлэг бүрт b
+      if (L.max <= 12) { a = rnd(2, 4); b = rnd(2, 3); } else { a = rnd(2, 5); b = rnd(2, 5); }
+      ans = a * b;
+    } else { // div: a ширхэгийг b-д тэнцүү хуваана
+      b = rnd(2, 4); ans = rnd(2, Math.floor(L.max / b)); a = b * ans;
     }
-    var g = { key: "st" + si + "_" + a + "_" + b, answer: ans, lo: 0, hi: L.max, steps: [1, 2, 3], small: big, visual: [], story: true };
+    var g = { key: "st" + si + "_" + a + "_" + b, answer: ans, lo: 0, hi: L.max, steps: [1, 2, 3], small: big || st.op === "mul" || st.op === "div", visual: [], story: true };
     var words = [], speech = [];
     st.parts.forEach(function (part, pi) {
       if (part === "{a}" || part === "{b}") { var v = part === "{a}" ? a : b; words.push(String(v)); speech.push("a" + v); return; }
@@ -487,7 +511,14 @@
     g.hint = "Түүхийг сонсоод зургийг тоолж үз 👆";
     var hero = el("hero", st.hero);
     if (st.op === "add") g.visual.push(hero, animalsGroup(a, st.obj, 0), el("op", "+"), animalsGroup(b, st.obj, 0));
-    else g.visual.push(hero, animalsGroup(a, st.obj, b));
+    else if (st.op === "sub") g.visual.push(hero, animalsGroup(a, st.obj, b));
+    else if (st.op === "mul") { // сав бүрийг тусад нь, дотор нь зүйлс
+      g.hint = "Бүх бүлгийг дараалан тоол 👆";
+      for (var gi = 0; gi < a; gi++) g.visual.push(boxGroup(st.hero, b, st.obj));
+    } else { // хуваах: амьтан бүрт ижил тоогоор
+      g.hint = "Нэг амьтанд хэд оногдсоныг тоол 👆";
+      for (var di = 0; di < b; di++) g.visual.push(boxGroup(st.hero, ans, st.obj));
+    }
     return g;
   }
 
