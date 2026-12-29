@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Дутуу байгаа монгол хоолойн клипүүдийг (stories.js-ийн өгүүлбэрүүд, a1..a20 тоонууд) audio/ дотор үүсгэнэ.
+"""Дутуу байгаа монгол хоолойн клипүүдийг (stories.js-ийн өгүүлбэрүүд, a1..a20 тоонууд, дэлгүүрийн клипүүд) audio/ дотор үүсгэнэ.
 Анхны клипүүдтэй ижил хоолой, тохиргоо: mn-MN-YesuiNeural, -15%, +6Hz.
 GitHub Actions дээр ажиллана (.github/workflows/tts.yml). edge-tts, ffmpeg хэрэгтэй."""
 import asyncio, json, os, re, subprocess, sys
@@ -18,7 +18,25 @@ def wanted():
         for pi, part in enumerate(st["parts"]):
             if not part.startswith("{"):
                 clips["w%d_%d" % (si, pi)] = part
+    clips.update(shop_clips())
     return clips
+
+def shop_clips():
+    """Дэлгүүрийн ертөнц: мөнгөний дүн (зуу, мянга), "төгрөг", барааны нэр, асуултууд."""
+    c = {"tg": "төгрөг",
+         "sh_q_count": "Хэдэн төгрөг байна вэ?",
+         "sh_q_total": "Бүгд хэдэн төгрөг вэ?",
+         "sh_gave": "өгөв.",
+         "sh_q_change": "Хэдэн төгрөг хариулт авах вэ?"}
+    for n in range(1, 10):
+        c["h%d" % n] = "зуун" if n == 1 else ATTR[n] + " зуун"      # 300 -> гурван зуун
+        c["k%d" % n] = "мянга" if n == 1 else ATTR[n] + " мянга"    # 2500 -> хоёр мянга (таван зуун)
+    for n in range(1, 11):
+        c["km%d" % n] = "мянган" if n == 1 else ATTR[n] + " мянган" # 2000 -> хоёр мянган (төгрөг)
+    # index.html-ийн ITEMS-тэй ижил дараалал
+    for i, name in enumerate(["Алим", "Бөмбөг", "Ном", "Харандаа", "Зайрмаг", "Талх", "Машин", "Бамбарууш"]):
+        c["it%d" % i] = name
+    return c
 
 async def main():
     import edge_tts

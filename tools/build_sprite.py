@@ -12,6 +12,7 @@ FILTER = ("silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.0
 
 import re
 STORY = re.compile(r"^(a\d+|w\d+_\d+)$")  # өгүүлбэртэй бодлогын клипүүд тусдаа файлд (хэрэгтэй үед татна)
+SHOP = re.compile(r"^(sh_\w+|it\d+|h\d+|k\d+|km\d+|tg)$")  # дэлгүүрийн клипүүд audio/sprite_shop.mp3-д
 
 def build(clips, out_name):
     gap = b"\x00\x00" * int(RATE * GAP)
@@ -39,10 +40,13 @@ def build(clips, out_name):
 def main():
     names = sorted(f[:-4] for f in os.listdir(AUD)
                    if f.endswith(".mp3") and not f.startswith("sprite") and not f.endswith(".raw.mp3"))
-    data = build([k for k in names if not STORY.match(k)], "sprite.mp3")
+    data = build([k for k in names if not STORY.match(k) and not SHOP.match(k)], "sprite.mp3")
     story = [k for k in names if STORY.match(k)]
     if story:
         data["story"] = build(story, "sprite_story.mp3")
+    shop = [k for k in names if SHOP.match(k)]
+    if shop:
+        data["shop"] = build(shop, "sprite_shop.mp3")
     with open(os.path.join(AUD, "sprite.js"), "w") as f:
         f.write("// tools/build_sprite.py үүсгэсэн. Гараар бүү засаарай.\n")
         f.write("window.SPRITE = " + json.dumps(data, separators=(",", ":")) + ";\n")

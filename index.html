@@ -104,6 +104,20 @@
   .lvl.mullvl.active { background:#ffd23f; }
   .lvl.storylvl:not(.locked) { background:#e6f4ff; }
   .lvl.storylvl.active { background:#ffd23f; }
+  /* Дэлгүүр: мөнгө, бараа */
+  .lvl.shoplvl:not(.locked) { background:#fff1cc; }
+  .lvl.shoplvl.active { background:#ffd23f; }
+  .wallet { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px; padding:8px 10px; border-radius:20px; background:rgba(255,255,255,.35); max-width:min(92vw,560px); }
+  .bill { display:flex; align-items:center; justify-content:center; width:clamp(74px,19vw,112px); height:clamp(40px,10vw,58px); border-radius:9px; color:#fff;
+          font-weight:bold; font-size:clamp(15px,3.8vw,22px); border:3px solid rgba(255,255,255,.7); box-shadow:0 3px 0 rgba(0,0,0,.2); cursor:pointer; transition:transform .15s; text-shadow:0 1px 0 rgba(0,0,0,.3); }
+  .bill.coin { width:clamp(46px,11.5vw,64px); height:clamp(46px,11.5vw,64px); border-radius:50%; font-size:clamp(14px,3.4vw,19px); }
+  .bill.counted { transform:scale(1.08); outline:4px solid #ffd23f; }
+  .shopitem { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 10px; border-radius:20px; background:rgba(255,255,255,.45); cursor:pointer; }
+  .shopitem .ie { font-size:clamp(44px,11vw,72px); line-height:1; }
+  .shopitem .tag { background:#fff; border:3px solid #ff8a3d; border-radius:12px; padding:0 10px; font-weight:bold; font-size:clamp(18px,4.6vw,26px); }
+  .msum { font-size:clamp(18px,4.5vw,26px); font-weight:bold; background:#fff; border-radius:12px; padding:0 12px; min-width:3em; text-align:center; }
+  .slot.wide { width:auto; min-width:2.2em; padding:0 10px; font-size:clamp(28px,7vw,48px); }
+  .ans.money { width:auto; min-width:clamp(90px,22vw,140px); padding:0 14px; font-size:clamp(22px,5.6vw,36px); height:clamp(60px,14vw,86px); }
   .ans.wrong { opacity:.35; filter:grayscale(1); cursor:default; }
   #kidName { font-size:clamp(13px,3.2vw,18px); font-weight:bold; margin-right:4px; max-width:26vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   header > div { display:flex; align-items:center; gap:4px; white-space:nowrap; flex-shrink:0; }
@@ -232,10 +246,17 @@
     // Үржих ертөнц: амьтдын бүлгээр
     { name: "Үржих", sub: "бүлгээр", type: "story", ops: ["mul"], max: 12, req: [17], world: "mul" },
     { name: "Үржих", sub: "25 хүртэл", type: "story", ops: ["mul"], max: 25, req: [18], world: "mul" },
-    { name: "Хуваах", sub: "тэнцүү", type: "story", ops: ["div"], max: 20, req: [19], world: "mul" }
+    { name: "Хуваах", sub: "тэнцүү", type: "story", ops: ["div"], max: 20, req: [19], world: "mul" },
+    // Дэлгүүр: төгрөгөөр бараа авч, мөнгө тоолох, нэмэх, хариулт бодох
+    { name: "Мөнгө тоол", sub: "1000 хүртэл", type: "shop", op: "count", max: 1000, req: [9], world: "shop" },
+    { name: "Худалдаж ав", sub: "1000 хүртэл", type: "shop", op: "total", max: 1000, req: [21], world: "shop" },
+    { name: "Хариулт", sub: "1000 хүртэл", type: "shop", op: "change", max: 1000, req: [22], world: "shop" },
+    { name: "Мөнгө тоол", sub: "10000 хүртэл", type: "shop", op: "count", max: 10000, req: [23], world: "shop" },
+    { name: "Худалдаж ав", sub: "10000 хүртэл", type: "shop", op: "total", max: 10000, req: [24], world: "shop" },
+    { name: "Хариулт", sub: "10000 хүртэл", type: "shop", op: "change", max: 10000, req: [25], world: "shop" }
   ];
   var LIN = 16; // эхний 16 түвшин дарааллаараа нээгдэнэ
-  var ORDER = [0,1,2,3,16,4,5,6,17,18,19,20,7,8,9,10,11,12,13,14,15]; // товчны дараалал
+  var ORDER = [0,1,2,3,16,4,5,6,17,18,19,20,7,8,9,21,22,23,24,25,26,10,11,12,13,14,15]; // товчны дараалал
   var STORIES = window.STORIES || [];
   var MIX_POOL = [2,3,4,5,6,7,8,9,10,11,12,13,14];
   // хуучин хадгалалтын түвшний дугаарыг шинэ дугаар руу шилжүүлнэ
@@ -247,6 +268,9 @@
     { name: "Мод",       st: ["🌰","🌱","🌿","🌳"] }
   ];
   var PET_STEP = 5; // нэг шатанд хэрэгтэй зөв хариулт
+  // Дэлгүүрийн бараа: [дүрс, нэр]. Нэрийн дуу нь it0, it1... (tools/tts.py)
+  var ITEMS = [["🍎","Алим"],["⚽","Бөмбөг"],["📖","Ном"],["✏️","Харандаа"],["🍦","Зайрмаг"],["🍞","Талх"],["🚗","Машин"],["🧸","Бамбарууш"]];
+  var MONEY_COLOR = { 10:"#c9a227", 20:"#b8860b", 50:"#a0522d", 100:"#8d99ae", 500:"#06a77d", 1000:"#118ab2", 5000:"#8a5cf6", 10000:"#e76f51" };
 
 
   var field = document.getElementById("field");
@@ -319,14 +343,19 @@
   // задлаад Web Audio-гоор шууд тоглуулна: асуулт бүрт сүлжээ хүлээхгүй.
   var SP = window.SPRITE || null, spriteWait = null, playing = [];
   // main: үндсэн дуу (эхэнд татна), story: бодлогын дуу (үндсэн дууны дараа далд татна)
-  var GROUPS = { main: SP, story: SP && SP.story }, bufs = {}, loading = {}, failed = {};
+  var GROUPS = { main: SP, story: SP && SP.story, shop: SP && SP.shop }, bufs = {}, loading = {}, failed = {};
+  var SPRITE_FILE = { main: "sprite", story: "sprite_story", shop: "sprite_shop" };
   var clipCache = {}, seq = 0;
   function getCtx() {
     if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
     return audioCtx;
   }
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} // iPhone чимээгүй горимд ч дуугарна
-  function groupOf(k) { return SP && SP.clips[k] ? "main" : (GROUPS.story && GROUPS.story.clips[k] ? "story" : null); }
+  function groupOf(k) {
+    if (SP && SP.clips[k]) return "main";
+    if (GROUPS.story && GROUPS.story.clips[k]) return "story";
+    return GROUPS.shop && GROUPS.shop.clips[k] ? "shop" : null;
+  }
   function retryWaiting() { if (spriteWait) { var k = spriteWait; spriteWait = null; speak(k); } }
   function loadSprite(name, then) {
     var G = GROUPS[name], c = getCtx();
@@ -334,7 +363,7 @@
     if (loading[name]) return; loading[name] = true;
     function fail() { failed[name] = true; retryWaiting(); }
     function done(buf) { if (!buf || bufs[name]) return; bufs[name] = buf; retryWaiting(); if (then) then(); }
-    fetch("audio/" + (name === "main" ? "sprite" : "sprite_story") + ".mp3?v=" + G.v)
+    fetch("audio/" + SPRITE_FILE[name] + ".mp3?v=" + G.v)
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
       .then(function (ab) { var p = c.decodeAudioData(ab, done, fail); if (p && p.then) p.then(done, function () {}); })
       .catch(fail);
@@ -390,13 +419,22 @@
     }
     next();
   }
-  loadSprite("main", function () { loadSprite("story"); });
+  loadSprite("main", function () { loadSprite("story", function () { loadSprite("shop"); }); });
   // 1-100 хүртэлх тоог дууны файлуудын жагсаалт болгоно
   function numKeys(n) {
     if (n <= 20) return ["n" + n];
     if (n === 100) return ["s10"];
     var t = Math.floor(n / 10), u = n % 10;
     return u === 0 ? ["s" + t] : ["t" + t, "n" + u];
+  }
+  // төгрөгийн дүнг (10-аар) дуу болгоно: 2500 -> "хоёр мянга" "таван зуун" "төгрөг"
+  function moneyKeys(n) {
+    var k = [], th = Math.floor(n / 1000), r = n % 1000, hu = Math.floor(r / 100), te = Math.floor(r % 100 / 10);
+    if (th) k.push((r ? "k" : "km") + th);
+    if (hu) k.push("h" + hu);
+    if (te) k.push(te === 1 ? "a10" : "t" + te);
+    k.push("tg");
+    return k;
   }
   var lastSpeech = [];
   function speakQ(keys) { lastSpeech = keys; speak(keys); }
@@ -416,8 +454,8 @@
       var L = LEVELS[i];
       var b = document.createElement("button");
       var isLocked = !isOpen(i);
-      b.className = "lvl" + (i === cur ? " active" : "") + (isLocked ? " locked" : "") + (L.world === "mul" ? " mullvl" : L.type === "story" ? " storylvl" : "");
-      b.innerHTML = (isLocked ? "🔒 " : (passed(i) ? "✅ " : (L.world === "mul" ? "✖️ " : L.type === "story" ? "📖 " : ""))) + L.name + "<small>" + L.sub + "</small>";
+      b.className = "lvl" + (i === cur ? " active" : "") + (isLocked ? " locked" : "") + (L.world === "mul" ? " mullvl" : L.world === "shop" ? " shoplvl" : L.type === "story" ? " storylvl" : "");
+      b.innerHTML = (isLocked ? "🔒 " : (passed(i) ? "✅ " : (L.world === "mul" ? "✖️ " : L.world === "shop" ? "🛒 " : L.type === "story" ? "📖 " : ""))) + L.name + "<small>" + L.sub + "</small>";
       b.onclick = function () {
         if (isLocked) { msg.textContent = "Өмнөх түвшнийг эхлээд давъя! 💪"; beep(200, 0.2, "sawtooth"); return; }
         cur = i; drawLevels(); newRound();
@@ -583,11 +621,106 @@
     return g;
   }
 
+  // --- Дэлгүүр ---
+  function fmtMoney(n) { return n + "₮"; }
+  function moneyEl(v, onTap) {
+    var b = document.createElement("div");
+    b.className = "bill" + (v <= 100 ? " coin" : ""); b.textContent = fmtMoney(v);
+    b.style.background = MONEY_COLOR[v] || "#118ab2";
+    b.onclick = function () { tick(); if (!locked) onTap(b, v); };
+    return b;
+  }
+  // түрийвч: мөнгө бүр дээр дарахад нэмж тоолж, дүнг хэлнэ
+  function walletGroup(notes) {
+    var w = document.createElement("div"); w.className = "bcol";
+    var g = document.createElement("div"); g.className = "wallet";
+    var sum = el("msum", "0₮"), cum = 0;
+    notes.forEach(function (v) {
+      g.appendChild(moneyEl(v, function (b, val) {
+        if (b.classList.contains("counted")) { speak(moneyKeys(val)); return; }
+        b.classList.add("counted"); cum += val; sum.textContent = fmtMoney(cum);
+        beep(300 + Math.min(cum / (notes[0] >= 1000 ? 100 : 10), 100) * 4, 0.2);
+        speak(moneyKeys(cum));
+      }));
+    });
+    w.appendChild(g); if (notes.length > 1) w.appendChild(sum);
+    return w;
+  }
+  function itemCard(i, price) {
+    var c = document.createElement("div"); c.className = "shopitem";
+    c.appendChild(el("ie", ITEMS[i][0])); c.appendChild(el("tag", fmtMoney(price)));
+    c.onclick = function () { tick(); if (!locked) speak(["it" + i].concat(moneyKeys(price))); };
+    return c;
+  }
+  function moneyChoices(ans, units, hi) {
+    var set = [ans], cand = [];
+    units.forEach(function (u) { cand.push(ans + u, ans - u); });
+    shuffle(cand).forEach(function (c) { if (set.length < 4 && c > 0 && c <= hi && set.indexOf(c) === -1) set.push(c); });
+    var u0 = units[0], tries = 0;
+    while (set.length < 4 && tries++ < 80) { var c = u0 * rnd(1, Math.floor(hi / u0)); if (set.indexOf(c) === -1) set.push(c); }
+    return set.sort(function (x, y) { return x - y; });
+  }
+  function genShop(L) {
+    var big = L.max > 1000, step = big ? 100 : 10, g = { lo: 0, hi: L.max, small: false, visual: [], money: true };
+    var i1 = rnd(0, ITEMS.length - 1), i2 = rnd(0, ITEMS.length - 2); if (i2 >= i1) i2++;
+    if (L.op === "count") {
+      var pool = big ? [100, 500, 1000, 5000] : [10, 20, 50, 100, 500], want = rnd(2, 5), notes = [], sum = 0, t = 0;
+      while (notes.length < want && t++ < 40) { var v = pool[rnd(0, pool.length - 1)]; if (sum + v <= L.max) { notes.push(v); sum += v; } }
+      if (notes.length < 2) { notes = big ? [1000, 500] : [100, 50]; sum = notes[0] + notes[1]; }
+      notes.sort(function (x, y) { return y - x; });
+      g.key = "mc" + notes.join("_"); g.answer = sum;
+      g.text = "Хэдэн төгрөг байна вэ?"; g.speech = ["sh_q_count"];
+      g.hint = "Мөнгө бүр дээр дарж нэмж тоол 👆";
+      g.visual.push(walletGroup(notes));
+      g.units = [step * 5, step * 10, step * 2, step];
+    } else if (L.op === "total") {
+      var U = big ? 1000 : 100, a, b, m = Math.random();
+      if (m < 0.4) { a = U * rnd(1, 8); b = U * rnd(1, 9 - a / U); }
+      else if (m < 0.7) { a = U / 2 * rnd(1, 10); b = U / 2 * rnd(1, 10); }
+      else { a = U * rnd(1, 8); b = step * rnd(1, 9); if (Math.random() < 0.5) { var tt = a; a = b; b = tt; } }
+      g.key = "mt" + a + "+" + b; g.answer = a + b;
+      g.text = ITEMS[i1][1] + " " + fmtMoney(a) + ", " + ITEMS[i2][1].toLowerCase() + " " + fmtMoney(b) + ". Бүгд хэдэн төгрөг вэ?";
+      g.speech = ["it" + i1].concat(moneyKeys(a), ["_p", "it" + i2], moneyKeys(b), ["_p", "sh_q_total"]);
+      g.hint = "Хоёр барааны үнийг нэмээрэй 🛒";
+      g.visual.push(itemCard(i1, a), el("op", "+"), itemCard(i2, b), el("op", "="), el("slot wide", "?"));
+      g.units = (a % U || b % U) ? (a % (U / 2) || b % (U / 2) ? [step, U, step * 2] : [U / 2, U, step * 5]) : [U, U * 2, U / 2];
+    } else { // change: өгсөн мөнгөнөөс үнийг хасна
+      var paid, price, r = Math.random();
+      if (big) {
+        paid = Math.random() < 0.6 ? 10000 : 5000;
+        if (r < 0.45) price = 1000 * rnd(1, paid / 1000 - 1);
+        else if (r < 0.8) price = 500 * rnd(1, paid / 500 - 1);
+        else price = 100 * rnd(1, paid / 100 - 1);
+      } else {
+        paid = Math.random() < 0.7 ? 1000 : 500;
+        if (r < 0.45) price = 100 * rnd(1, paid / 100 - 1);
+        else if (r < 0.8) price = 50 * rnd(1, paid / 50 - 1);
+        else price = 10 * rnd(1, paid / 10 - 1);
+      }
+      g.key = "mx" + paid + "-" + price; g.answer = paid - price;
+      g.text = ITEMS[i1][1] + " " + fmtMoney(price) + ". Чи " + fmtMoney(paid) + " өгөв. Хариулт хэд вэ?";
+      g.speech = ["it" + i1].concat(moneyKeys(price), ["_p"], moneyKeys(paid), ["sh_gave", "_p", "sh_q_change"]);
+      g.hint = "Өгсөн мөнгөнөөс барааны үнийг хас 🤔";
+      g.visual.push(walletGroup([paid]), el("op", "−"), itemCard(i1, price), el("op", "="), el("slot wide", "?"));
+      var su = price % (step * 10) ? (price % (step * 5) ? step : step * 5) : step * 10;
+      g.units = [su, su * 2, step * 10];
+      g.extra = price; // түгээмэл алдаа: үнийг нь хариулах
+    }
+    g.choices = moneyChoices(g.answer, g.units, L.max);
+    if (g.extra && g.extra !== g.answer && g.choices.indexOf(g.extra) === -1 && Math.random() < 0.4) {
+      g.choices[g.choices[0] === g.answer ? 3 : 0] = g.extra; g.choices.sort(function (x, y) { return x - y; });
+    }
+    g.steps = [g.units[0]];
+    if (!GROUPS.shop) g.speech = []; // дэлгүүрийн дуу хараахан үүсээгүй бол хагас дуу хэлэхгүй
+    return g;
+  }
+
   function pickDistinct(lo, hi) { var a = rnd(lo, hi), b = rnd(lo, hi), t = 0; while (b === a && t++ < 20) b = rnd(lo, hi); return [a, b]; }
 
   function gen(L) {
     var g, k;
     if (L.type === "story") return genStory(L);
+    if (L.type === "shop") return genShop(L);
     if (L.type === "mix") { var pi = MIX_POOL[rnd(0, MIX_POOL.length - 1)]; g = gen(LEVELS[pi]); return g; }
     if (L.type === "cmp") {
       var p = pickDistinct(L.max > 20 ? 11 : 1, L.max === 20 ? 20 : L.max - 1);
@@ -673,8 +806,8 @@
     g.visual.forEach(function (v) { field.appendChild(v); });
     (g.choices || choicesFor(g.answer, g.lo, g.hi, g.steps)).forEach(function (n) {
       var btn = document.createElement("button");
-      btn.className = "ans" + (n >= 100 ? " wide" : ""); btn.textContent = n;
-      btn.style.background = COLORS[Math.floor(n / (g.steps[0] === 10 ? 10 : 1)) % COLORS.length];
+      btn.className = "ans" + (g.money ? " money" : n >= 100 ? " wide" : ""); btn.textContent = g.money ? fmtMoney(n) : n;
+      btn.style.background = COLORS[Math.floor(n / (g.money ? g.steps[0] : g.steps[0] === 10 ? 10 : 1)) % COLORS.length];
       btn.dataset.n = n; btn.onclick = onAnswer; answersEl.appendChild(btn);
     });
     speakQ(g.speech);
@@ -716,7 +849,7 @@
       [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { beep(f, 0.3, "triangle"); }, i * 130); });
       setTimeout(function () { speak(["right"]); }, 300);
       var afterRight = 300 + speechLen(["right"]) * 1000 + 200, extra = 0;
-      var all = field.querySelectorAll(".animal:not(.gone), .rod:not(.gone)");
+      var all = field.querySelectorAll(".animal:not(.gone), .rod:not(.gone), .bill, .shopitem");
       for (var i = 0; i < all.length; i++) {
         all[i].classList.add("dance");
         if (all[i].classList.contains("animal")) { all[i].classList.add("counted"); all[i].querySelector(".num").textContent = i + 1; }
@@ -783,7 +916,7 @@
     document.getElementById("gate").hidden = false; document.getElementById("report").hidden = true;
     parentEl.hidden = false; stopSpeech();
   }
-  function lvlName(i) { return LEVELS[i].name + " " + LEVELS[i].sub; }
+  function lvlName(i) { return (LEVELS[i].world === "shop" ? "Дэлгүүр: " : "") + LEVELS[i].name + " " + LEVELS[i].sub; }
   function buildReport() {
     var today = dayKey(), week = 0, days = [], maxS = 1, d0 = new Date();
     for (var k = 6; k >= 0; k--) {
